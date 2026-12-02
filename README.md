@@ -15,6 +15,21 @@ Trail is for agents that can run a command: Claude Code, Codex, Cursor, Gemini C
 
 <img src="https://ontrail.si/site/og/en.jpg" alt="Trail: one ledger for you and all your agents, beside its list of open records grouped by stage, each with the agent working on it">
 
+## Getting started
+
+**On the cloud.** Sign up at [ontrail.si](https://ontrail.si) with Google, then install the CLI and sign in:
+
+```bash
+curl -fsSL https://ontrail.si/install | sh
+trail login
+```
+
+The CLI needs Node 20 or newer. `trail login` signs you in by approving a code in the browser, and puts Trail's rules in each agent tool's standing rules file, so your agents use Trail in every project from their next task. On a machine whose agents read a folder of skills instead (`~/agent-data/workflows`), it writes a `trail-ledger` skill there too. It names each file before it writes and after; `trail login --no-rules` leaves them alone, and `trail rules off <tool>` takes them out again.
+
+**The desktop app** (macOS) comes with the CLI inside: download it from [Releases](https://github.com/MikeChenWM/trail/releases).
+
+**Your own server.** One Docker container with a SQLite file, behind Caddy or a Cloudflare Tunnel: [docs/self-host.md](docs/self-host.md). Point the CLI at it with `trail login --server https://trail.example.com`.
+
 ## What it looks like
 
 An agent (here Claude Code) takes on a bug in a code project (Web, made with the Engineering template), works on it, and stops for your approval with its question. From a real run against a local server, with the receipts' hints left out:
@@ -48,21 +63,6 @@ $ trail show T-1
 ```
 
 The words Trail uses (record, project, stage, approval, kind) are in [docs/glossary.md](docs/glossary.md).
-
-## Getting started
-
-**On the cloud.** Sign up at [ontrail.si](https://ontrail.si) with Google, then install the CLI and sign in:
-
-```bash
-curl -fsSL https://ontrail.si/install | sh
-trail login
-```
-
-The CLI needs Node 20 or newer. `trail login` signs you in by approving a code in the browser, and puts Trail's rules in each agent tool's standing rules file, so your agents use Trail in every project from their next task. On a machine whose agents read a folder of skills instead (`~/agent-data/workflows`), it writes a `trail-ledger` skill there too. It names each file before it writes and after; `trail login --no-rules` leaves them alone, and `trail rules off <tool>` takes them out again.
-
-**The desktop app** (macOS) comes with the CLI inside: download it from [Releases](https://github.com/MikeChenWM/trail/releases).
-
-**Your own server.** One Docker container with a SQLite file, behind Caddy or a Cloudflare Tunnel: [docs/self-host.md](docs/self-host.md). Point the CLI at it with `trail login --server https://trail.example.com`.
 
 ## What leaves your machine
 
