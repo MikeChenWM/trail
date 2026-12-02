@@ -71,11 +71,27 @@ export function withPageHeaders(res: Response, path: string): Response {
   return out;
 }
 
+/** Built files, each with a hash in its name, and the landing's link previews. */
+export const BUILT = "/assets/";
+export const PREVIEWS = "/site/og/";
+
+/**
+ * How long a file may be kept without asking again. A built file never changes, so a year; a link preview keeps
+ * its name, so a day; anything else, the pages above all, must be asked for again each time, or browsers keep
+ * showing the old version after an update.
+ */
+export function cacheControl(path: string): string {
+  if (path.startsWith(BUILT)) return "public, max-age=31536000, immutable";
+  if (path.startsWith(PREVIEWS)) return "public, max-age=86400";
+  return "no-cache";
+}
+
 /**
  * The same for the pages the cloud's assets serve without running the Worker (most of them: wrangler.toml's
  * run_worker_first): their _headers file. It matches by path alone, and any path may answer with the app's
  * page, so every path gets them, then the pictures theirs (a later rule adds to an earlier one's header unless
- * it takes it off first). Built scripts and styles go without the policy, as on Node, where only pages carry it.
+ * it takes it off first). Built scripts and styles go without the policy, as on Node, where only pages carry it,
+ * and the files that may be kept say how long (cacheControl).
  */
 export function assetsHeadersFile(): string {
   const lines = (headers: Record<string, string>) => Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`);
@@ -89,9 +105,12 @@ export function assetsHeadersFile(): string {
     `${PICTURES}*`,
     ...differs.map((name) => `  ! ${name}`),
     ...lines(Object.fromEntries(differs.map((name) => [name, picture[name]!]))),
-    "/assets/*",
+    `${BUILT}*`,
     "  ! content-security-policy",
     "  ! x-frame-options",
+    `  cache-control: ${cacheControl(BUILT)}`,
+    `${PREVIEWS}*`,
+    `  cache-control: ${cacheControl(PREVIEWS)}`,
     "",
   ].join("\n");
 }

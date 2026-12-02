@@ -40,6 +40,40 @@ export const CLOUD_URL = "https://ontrail.si";
  */
 export const HOME_ADDRESS = "/needs-you";
 
+/** The app's lists, each at its own address (/needs-you). */
+export const APP_VIEWS = ["needs-you", "open", "finished", "agents", "skills"] as const;
+export type AppView = (typeof APP_VIEWS)[number];
+/** The app's pages outside its lists: signing in, and signing in a CLI from another device. */
+export const APP_PAGES: readonly string[] = ["/signin", "/device"];
+
+/** What an address in the web app names. */
+export type AppAddress = { home: true } | { page: string } | { view: AppView } | { record: string } | { skill: string } | { project: string };
+
+function decoded(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/**
+ * What an address in the web app names, or null when it names nothing there: the app routes on the client,
+ * and the server answers any other address as not found.
+ */
+export function appAddressAt(path: string): AppAddress | null {
+  if (APP_PAGES.includes(path)) return { page: path };
+  const [head, name, more] = path.split("/").filter(Boolean).map(decoded);
+  if (more !== undefined) return null;
+  // `/` (the landing's, on the cloud), and the Overview page, which was taken out: both land at home.
+  if (head === undefined || (head === "overview" && name === undefined)) return { home: true };
+  if (name === undefined) return (APP_VIEWS as readonly string[]).includes(head) ? { view: head as AppView } : null;
+  if (head === "r") return { record: name };
+  if (head === "skills") return { skill: name };
+  if (head === "projects") return { project: name };
+  return null;
+}
+
 export const KIND_RE = /^[a-z0-9][a-z0-9-]{0,29}$/;
 export interface ProjectKind {
   key: string;

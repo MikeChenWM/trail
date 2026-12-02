@@ -12,6 +12,7 @@ import {
   INLINE_SCRIPTS,
   PAGE_POLICY,
   PICTURES,
+  cacheControl,
   PICTURE_POLICY,
   assetsHeadersFile,
   pageHeaders,
@@ -105,7 +106,11 @@ describe("who sends them", () => {
         .slice(1)
         .map((r) => [r.split("\n")[0]!, r.split("\n").slice(1).filter(Boolean)]),
     );
-    expect(Object.keys(rules)).toEqual(["/*", `${PICTURES}*`, "/assets/*"]);
+    expect(Object.keys(rules)).toEqual(["/*", `${PICTURES}*`, "/assets/*", "/site/og/*"]);
+    // A built file is kept a year, a link preview a day; the pages, under /*, are asked for again each time.
+    expect(rules["/assets/*"]).toContain("  cache-control: public, max-age=31536000, immutable");
+    expect(rules["/site/og/*"]).toEqual(["  cache-control: public, max-age=86400"]);
+    expect(cacheControl("/docs")).toBe("no-cache");
     expect(rules["/*"]).toEqual(Object.entries(pageHeaders("/")).map(([name, value]) => `  ${name}: ${value}`));
     // A later rule's header is added to an earlier one's unless it takes it off first.
     expect(rules[`${PICTURES}*`]).toEqual([
