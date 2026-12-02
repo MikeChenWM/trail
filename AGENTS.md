@@ -27,7 +27,7 @@ If AGENTS.local.md exists here or in a folder above (worktrees nest in the main 
 | `apps/web`, `apps/desktop` | A browser shell and an Electron shell around views | In desktop pages: Node, Electron, `fetch` (the person's token stays in the main process) |
 | `apps/cli` | The `trail` command. Node strips its types, so only erasable TS (no enums, parameter properties, namespaces) | Anything but Node and core |
 | `apps/server` | Hono, on Node with SQLite and on Workers with D1 | Node, outside `main.ts`, `admin.ts`, `db.ts`, `migrate.ts` |
-| `apps/site` | The cloud's website, never in the public repo | The app |
+| `apps/site` | The cloud's website, kept in a private repo | The app |
 
 ## Rules
 

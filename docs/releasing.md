@@ -33,8 +33,8 @@ With all six set, a build is signed with the hardened runtime and `apps/desktop/
 
 ## Cutting v0.1.0
 
-1. On `main`, with everything for the release merged: `pnpm screenshots` to bring what the landing page draws its pictures of Trail from, its scenes and its link previews in step with the app as it is now (commit them if they changed), then `pnpm typecheck`, `pnpm test`, and smoke on both runtimes (`bash apps/server/scripts/smoke.sh`, then with `SMOKE_RUNTIME=worker`).
-2. Bring the public repository, `MikeChenWM/trail`, up to main (design.md, Releases): `bash scripts/export-public.sh <its clone>` commits main's tree there, without what stays private; read the commit, push `main`, set the secrets above once, and tag there. The workflow runs where the tag is pushed.
+1. On `main`, with everything for the release merged: in the private repository, `pnpm screenshots` to bring what the landing page draws its pictures of Trail from, its scenes and its link previews in step with the app as it is now (commit them there if they changed); here, `pnpm typecheck`, `pnpm test`, and smoke on both runtimes (`bash apps/server/scripts/smoke.sh`, then with `SMOKE_RUNTIME=worker`).
+2. Tag `main` here, in `MikeChenWM/trail`, with the secrets above set once. The workflow runs where the tag is pushed.
    ```bash
    git tag -a v0.1.0 -m "Trail 0.1.0"
    git push origin main v0.1.0
@@ -46,11 +46,11 @@ With all six set, a build is signed with the hardened runtime and `apps/desktop/
 
 ## Deploying the cloud
 
-For the maintainers of ontrail.si, signed in to its Cloudflare account (`npx wrangler login` in `apps/server`). A self-hosted server upgrades as [self-host.md](self-host.md#back-up-and-upgrade) says.
+For the maintainers of ontrail.si, from the private repository with this `main` merged in, signed in to its Cloudflare account (`npx wrangler login` in `apps/server`). A self-hosted server upgrades as [self-host.md](self-host.md#back-up-and-upgrade) says.
 
 1. Smoke on both runtimes passes on what you deploy: `bash apps/server/scripts/smoke.sh`, then with `SMOKE_RUNTIME=worker`.
 2. `pnpm screenshots`, so the landing's pictures, scenes and link previews match what ships (commit them if they changed).
-3. `pnpm build:pages`: the app, then the cloud's site (`apps/site`, only in the private repository) into the same folder.
+3. `pnpm build:pages`: the app, then the cloud's site (`apps/site`) into the same folder.
 4. In `apps/server`, when migrations changed: `npx wrangler d1 migrations apply DB --remote --env production`.
 5. In `apps/server`: `npx wrangler deploy --env production`.
 

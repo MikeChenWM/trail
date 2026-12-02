@@ -28,7 +28,7 @@ bash apps/server/scripts/smoke.sh
 
 CI runs the same on every pull request, with smoke on both runtimes. `pnpm test` holds rules the project depends on (which package may import what, the UI rules, the docs naming what exists). When one fails, fix what broke it, not the check.
 
-The pull request's template asks what was wrong, what changed, what it touches and how you know it works. Tests passing is not evidence on its own: say what you ran and saw. If an agent wrote some of it, say which model and tool, and which parts you read yourself.
+The pull request's template asks what it changes and why, what kind of change it is and how you know it works. Tests passing is not evidence on its own: say what you ran and saw. If an agent wrote some of it, say which model and tool, and which parts you read yourself.
 
 Commits are [conventional](https://www.conventionalcommits.org), signed off, and say what is true now: `fix: a sign-in link that expired leads to signing in`.
 
