@@ -12,6 +12,7 @@ import { lineAt, read, repo, sources, withoutComments } from "./files.ts";
 const DOCS = [
   "AGENTS.md",
   "README.md",
+  "CHANGELOG.md",
   "CONTRIBUTING.md",
   "SECURITY.md",
   "LICENSE.md",
@@ -197,6 +198,25 @@ describe("the desktop app's download", () => {
     expect(dmg).toBeTruthy();
     const named = dmg!.replace("${arch}", "<arch>").replace(".${ext}", ".dmg");
     for (const doc of DOCS) for (const m of read(doc).matchAll(/trail-[\w<>.-]*\.dmg/g)) expect(m[0], doc).toBe(named);
+  });
+});
+
+describe("CHANGELOG.md", () => {
+  // What is on main and in no version yet comes first, then each version with its day, newest first,
+  // as releasing.md puts them there.
+  const heads = [...read("CHANGELOG.md").matchAll(/^## (.+)$/gm)].map((m) => m[1]!);
+
+  it("starts with Unreleased, then each version with its day, newest first", () => {
+    expect(heads[0]).toBe("Unreleased");
+    const versions = heads.slice(1).map((h) => /^(\d+\.\d+\.\d+(?:-preview\.(\d+))?) \((\d{4}-\d{2}-\d{2})\)$/.exec(h));
+    expect(versions.every(Boolean), heads.join(" / ")).toBe(true);
+    const days = versions.map((v) => v![3]!);
+    expect(days).toEqual([...days].sort().reverse());
+    expect(new Set(versions.map((v) => v![1])).size).toBe(versions.length);
+  });
+
+  it("is what each release adds to, as releasing.md says", () => {
+    expect(read("docs/releasing.md")).toContain("first adds its version to [CHANGELOG.md](../CHANGELOG.md)");
   });
 });
 
