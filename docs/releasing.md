@@ -40,7 +40,7 @@ With all six set, a build is signed with the hardened runtime and `apps/desktop/
    git push origin main v0.1.0
    ```
 3. Follow the run: `gh run watch --repo MikeChenWM/trail`. Notarizing can take a while; the macOS job allows 90 minutes.
-4. Point the landing's Download for Mac buttons and the lines under them (`apps/site/landing.html`) at the release's files again, and have `/download` (`apps/server/src/downloads.ts`) hand out or send to them, so previews already out get the signed app. The site stops saying the source isn't public: put the `git clone` line back in `docs/self-host.md`, and say where the code is in `apps/site/llms.txt` and `apps/site/docs/index.md`, and update the landing's line under Run it yourself (move `SITE_UPDATED` on).
+4. Point the landing's Download for Mac buttons and the lines under them (`apps/site/landing.html`) at the release's files again, and have `/download` (`apps/server/src/downloads.ts`) hand out or send to them, so previews already out get the signed app.
 5. Check the release: `gh release view v0.1.0 --repo MikeChenWM/trail` says Latest and lists, for each Mac, `trail-mac-<arch>.dmg`, `trail-0.1.0-mac-<arch>.zip`, their `.blockmap`s, and `latest-mac.yml`. On a Mac, download the .dmg from the landing's button, open Trail: no warning from macOS. In a new terminal, `trail --version` says 0.1.0.
 6. Deploy the cloud from the tag, so it hands out the same CLI: `git checkout v0.1.0`, then the steps below. `pnpm build:pages` makes the CLI's `version.txt` read 0.1.0.
 

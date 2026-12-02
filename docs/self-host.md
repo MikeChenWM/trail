@@ -16,11 +16,11 @@ out to it, so nothing has to reach into anyone's machine.
 
 ## Start it
 
-Source is not public yet. It will be published at github.com/MikeChenWM/trail with version 0.1.0. Once it
-is, clone it onto the machine and start in its `deploy` folder:
+Clone the source onto the machine and start in its `deploy` folder:
 
 ```sh
-cd trail/deploy        # in your copy of the source
+git clone https://github.com/MikeChenWM/trail.git
+cd trail/deploy
 cp .env.example .env   # set TRAIL_DOMAIN (and TUNNEL_TOKEN for a tunnel)
 docker compose --profile caddy up -d     # public address
 # or
