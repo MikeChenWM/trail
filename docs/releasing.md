@@ -2,6 +2,8 @@
 
 Pushing a `v*` tag is the only way to release (design.md, [Releases](design.md#releases)). The tag is the version of the macOS app, of the CLI inside it and of the CLI the server hands out: `apps/cli/scripts/version.mjs` reads it, from `TRAIL_VERSION` in the workflow or from the tag on the commit being built. The workflow, `.github/workflows/release.yml`, runs the checks, builds the app for Apple silicon and Intel on a macOS runner (`apps/desktop/scripts/package.mjs`), signs and notarizes it, checks it, uploads it to a draft release, downloads every file again and compares it, and only then publishes the release as Latest (`apps/desktop/scripts/release.mjs`). Installed apps update to Latest, and from then on the landing's Download for Mac button points at it; until then it gets a preview from ontrail.si (below).
 
+Every release, a preview too, first adds its version to [CHANGELOG.md](../CHANGELOG.md): a heading with the version and the day, and under it what was under Unreleased, as people and their agents notice it, not as commits.
+
 Without the signing secrets the workflow still builds, unsigned, says so in the run's summary, and leaves the release a draft: macOS refuses an unsigned app downloaded from the web, and it couldn't update itself.
 
 ## A preview before the Apple account
@@ -9,10 +11,11 @@ Without the signing secrets the workflow still builds, unsigned, says so in the 
 Until 0.1.0, the landing's Download for Mac gets a preview the cloud hands out (design.md, [Releases](design.md#releases)): signed ad hoc, not by Apple, named `0.1.0-preview.<n>`, and not updating itself. To put out the next one, signed in to the cloud's Cloudflare account:
 
 1. The number: one more than what `curl -s https://ontrail.si/download/mac.json` says (1 when it answers 404).
-2. Build both Macs' apps: `TRAIL_VERSION=0.1.0-preview.<n> pnpm --filter @trail/desktop dist --arch arm64,x64`. It says NOT SIGNED by Apple, only ad hoc.
-3. The first time only, in `apps/server`: `npx wrangler r2 bucket create trail-downloads`, then deploy the cloud (below), which binds it.
-4. `pnpm --filter @trail/desktop preview:upload` puts both .dmg files in the bucket, then the file that names them, and downloads them again from ontrail.si to compare. Previews already out see the new one within four hours of their last look, or within the hour once the Mac wakes or the app comes to the front (from preview.7 on; before, four hours while open): from preview.5 on, in the sidebar and in Settings, and their `trail next` says where it is; preview.4 and before, only in Settings.
-5. Download it from the landing in a browser and open it the way the landing says: macOS refuses it once, and Privacy & Security offers Open Anyway.
+2. In a pull request here, put the number and today's date on CHANGELOG.md's Unreleased (above), and merge it.
+3. Build both Macs' apps: `TRAIL_VERSION=0.1.0-preview.<n> pnpm --filter @trail/desktop dist --arch arm64,x64`. It says NOT SIGNED by Apple, only ad hoc.
+4. The first time only, in `apps/server`: `npx wrangler r2 bucket create trail-downloads`, then deploy the cloud (below), which binds it.
+5. `pnpm --filter @trail/desktop preview:upload` puts both .dmg files in the bucket, then the file that names them, and downloads them again from ontrail.si to compare. Previews already out see the new one within four hours of their last look, or within the hour once the Mac wakes or the app comes to the front (from preview.7 on; before, four hours while open): from preview.5 on, in the sidebar and in Settings, and their `trail next` says where it is; preview.4 and before, only in Settings.
+6. Download it from the landing in a browser and open it the way the landing says: macOS refuses it once, and Privacy & Security offers Open Anyway.
 
 To see what a preview says about a newer one before handing it out, start a copy with `TRAIL_DOWNLOADS_URL` set to a server of your own whose `/download/mac.json` names a later version (with its own `TRAIL_CONFIG`, `--user-data-dir` and `HOME`); the app and the `trail` it carries look there instead of ontrail.si.
 
@@ -33,7 +36,7 @@ With all six set, a build is signed with the hardened runtime and `apps/desktop/
 
 ## Cutting v0.1.0
 
-1. On `main`, with everything for the release merged: in the private repository, `pnpm screenshots` to bring what the landing page draws its pictures of Trail from, its scenes and its link previews in step with the app as it is now (commit them there if they changed); here, `pnpm typecheck`, `pnpm test`, and smoke on both runtimes (`bash apps/server/scripts/smoke.sh`, then with `SMOKE_RUNTIME=worker`).
+1. On `main`, with everything for the release merged, CHANGELOG.md's Unreleased among it as 0.1.0 with its date: in the private repository, `pnpm screenshots` to bring what the landing page draws its pictures of Trail from, its scenes and its link previews in step with the app as it is now (commit them there if they changed); here, `pnpm typecheck`, `pnpm test`, and smoke on both runtimes (`bash apps/server/scripts/smoke.sh`, then with `SMOKE_RUNTIME=worker`).
 2. Tag `main` here, in `MikeChenWM/trail`, with the secrets above set once. The workflow runs where the tag is pushed.
    ```bash
    git tag -a v0.1.0 -m "Trail 0.1.0"

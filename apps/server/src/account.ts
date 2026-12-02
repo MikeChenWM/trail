@@ -27,8 +27,8 @@ export function legalPage(path: string): "/terms" | "/privacy" | null {
 /**
  * Addresses people and crawlers try that Trail has under another name, each leading there for good:
  * signing up and logging in are both signing in, and until there are posts the blog is the docs. What
- * Trail costs, who makes it and where it stands are said once, in the docs (the pages /pricing, /about
- * and /changelog had said them, also as .html and .md).
+ * Trail costs and who makes it are said once, in the docs, and what changed in each version is the docs'
+ * page made from CHANGELOG.md (the pages /pricing, /about and /changelog had said them, also as .html and .md).
  */
 export const MOVED: Record<string, string> = {
   "/blog": "/docs",
@@ -36,7 +36,7 @@ export const MOVED: Record<string, string> = {
   "/login": "/signin",
   "/pricing": "/docs#what-it-costs",
   "/about": "/docs",
-  "/changelog": "/docs",
+  "/changelog": "/docs/changelog",
 };
 const FORMER_PAGES = ["/pricing", "/about", "/changelog"];
 export const MOVED_PATHS = Object.keys(MOVED).flatMap((p) => [p, `${p}/`, ...(FORMER_PAGES.includes(p) ? [`${p}.html`, `${p}.md`] : [])]);

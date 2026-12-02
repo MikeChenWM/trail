@@ -2115,18 +2115,22 @@ for p in /signup /signup/ /login; do
 done
 [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/login?lang=ja")" = "301 $url/signin?lang=ja" ] || fail "/login loses its language"
 [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/blog")" = "301 $url/docs" ] || fail "/blog doesn't lead to the docs"
-# what Trail costs, who makes it and where it stands are said once, in the docs: the pages that said them lead there
+# what Trail costs, who makes it and what changed are said once, in the docs: the pages that said them lead there
 for p in /pricing /pricing/ /pricing.html /pricing.md; do
   [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url$p")" = "301 $url/docs#what-it-costs" ] || fail "$p doesn't lead to what Trail costs"
 done
-for p in /about /about.md /changelog /changelog.html /changelog.md; do
+for p in /about /about.md; do
   [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url$p")" = "301 $url/docs" ] || fail "$p doesn't lead to the docs"
+done
+for p in /changelog /changelog/ /changelog.html /changelog.md; do
+  [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url$p")" = "301 $url/docs/changelog" ] || fail "$p doesn't lead to the changelog"
 done
 [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/pricing?ref=x")" = "301 $url/docs?ref=x#what-it-costs" ] || fail "/pricing loses what was asked"
 if [ -n "$site" ]; then
   page=$(curl -s "$url/docs"); grep -q 'id="what-it-costs"' <<<"$page" || fail "/docs has no heading /pricing leads to"
   ! grep -q 'href="/pricing"\|href="/about"\|href="/changelog"' <<<"$page" || fail "/docs links to a page that moved"
-  ! curl -s "$url/sitemap.xml" | grep -q '/pricing\|/about<\|/changelog' || fail "the sitemap lists a page that moved"
+  ! curl -s "$url/sitemap.xml" | sed 's#/docs/changelog##g' | grep -q '/pricing\|/about<\|/changelog' || fail "the sitemap lists a page that moved"
+  curl -s "$url/docs/changelog" | grep -q '0.1.0-preview.1' || fail "/docs/changelog isn't the changelog"
 fi
 # the app says search engines shouldn't list it, at every address that is no page of its own: in the page, and in
 # the answer's headers where the server hands it out
