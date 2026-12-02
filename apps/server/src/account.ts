@@ -3,7 +3,7 @@
 // or breaking anything. A person can take everything with them (Settings, Export) or remove it
 // (Settings, Delete account).
 import type { Context } from "hono";
-import { PREFIX_RE, TERMS_VERSION, sizeLabel, type Storage } from "@trail/core";
+import { PREFIX_RE, TERMS_VERSION, appAddressAt, sizeLabel, type Storage } from "@trail/core";
 import { sha256Hex, type AppEnv, type Env } from "./auth";
 import type { Db, Statement } from "./db";
 import { fileKey } from "./store";
@@ -49,6 +49,23 @@ export function movedResponse(to: string, url: URL): Response {
   const [where, part] = to.split("#");
   return new Response(null, { status: 301, headers: { Location: `${where}${url.search}${part ? `#${part}` : ""}` } });
 }
+
+/**
+ * An address ending in a slash is the page without it, for good, so search engines keep one of the two;
+ * null for any other address. The cloud's assets say the same of their pages in _redirects (apps/site/vite.config.ts).
+ */
+export function slashMoved(url: URL): Response | null {
+  const { pathname } = url;
+  if (pathname === "/" || !pathname.endsWith("/") || pathname.startsWith("/api/")) return null;
+  return new Response(null, { status: 301, headers: { Location: `${pathname.replace(/\/+$/, "") || "/"}${url.search}` } });
+}
+
+/**
+ * The app for an address that names nothing in it (appAddressAt): the same page, which takes them home, answered
+ * as not found, so a search engine never takes it for a page and a missing file is never answered with a page.
+ */
+export const whetherFound = (path: string, res: Response): Response =>
+  appAddressAt(path) ? res : new Response(res.body, { status: 404, headers: res.headers });
 
 /**
  * Said on every answer that is the app (index.html: signing in, a record, an address that names nothing):

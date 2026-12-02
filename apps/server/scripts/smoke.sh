@@ -2174,8 +2174,30 @@ if [ -n "$site" ]; then
   for p in /fr /fr/ /pt-br /en-gb /ar; do
     [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url$p")" = "301 $url/" ] || fail "$p doesn't lead to English"
   done
-  [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/ja")" = "200" ] || fail "/ja moved"
+  # (a page of the cloud's assets; on Node it's the landing only with TRAIL_LANDING=1, else not found)
+  case "$(curl -s -o /dev/null -w '%{http_code}' "$url/ja")" in 3*) fail "/ja moved" ;; esac
+  # a page's address ending in a slash is the page without it, for good; llms.txt is where answer engines look for it
+  for p in /docs /docs/approvals /zh-cn; do
+    [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url$p/")" = "301 $url$p" ] || fail "$p/ doesn't lead to $p for good"
+  done
+  [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/.well-known/llms.txt")" = "301 $url/llms.txt" ] || fail "/.well-known/llms.txt doesn't lead to /llms.txt"
+  curl -s "$url/docs" | grep -q '<link rel="alternate" type="text/plain" href="[^"]*/llms.txt"' || fail "the docs don't name llms.txt"
+  headers /site/og/en.jpg | grep -q '^cache-control: public, max-age=86400$' || fail "a link preview isn't kept for a day"
 fi
+# an address that names something in the app is the app; one that names nothing is not found, so search engines
+# don't keep it and a missing file isn't answered with a page; one ending in a slash is the one without it
+for p in /needs-you /r/T-1 /projects/launch /skills/weekly /signin /device; do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$url$p")" = "200" ] || fail "$p, the app's, isn't found"
+done
+for p in /nonexistent-404-test /needs-you/more/than/that /pricing-plans /assets/main-missing.js /.well-known/nothing; do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$url$p")" = "404" ] || fail "$p, which names nothing, is found"
+done
+[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/needs-you/")" = "301 $url/needs-you" ] || fail "/needs-you/ doesn't lead to /needs-you for good"
+# /favicon.ico is the tab's icon, for what asks for it by that name (search results)
+[[ "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$url/favicon.ico")" == "200 image/"* ]] || fail "/favicon.ico isn't an icon"
+# a built file never changes, so it's kept a year; the page is asked for again each time
+headers "$asset" | grep -q '^cache-control: public, max-age=31536000, immutable$' || fail "a built file isn't kept: $(headers "$asset" | grep '^cache-control')"
+headers /signin | grep -qE '^cache-control: (no-cache|public, max-age=0, must-revalidate)$' || fail "the app's page may be kept: $(headers /signin | grep '^cache-control')"
 
 # every error reads one way, the CLI's own and the server's: error[<code>]: what went wrong and what to do,
 # {error: {code, message, next}} with --json, the exit code trail help lists, and never the validator's words

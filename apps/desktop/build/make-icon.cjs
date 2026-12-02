@@ -3,6 +3,7 @@
 //   build/icon.png                 the desktop app's icon
 //   ../web/public/favicon.svg      the browser tab (the small drawing, light and dark)
 //   ../web/public/favicon-32.png, apple-touch-icon.png
+//   ../web/public/favicon.ico      the tab's drawing at 32 and 48, for what asks only /favicon.ico (search results)
 //   ../../docs/logo-*.svg          the mark and the name, for the README
 const { app, BrowserWindow } = require("electron");
 const { mkdirSync, readFileSync, writeFileSync } = require("fs");
@@ -36,6 +37,26 @@ writeFileSync(join(docs, "logo-dark.svg"), lockup(DARK));
 const svg = (paths, c, size) => `<svg width="${size}" height="${size}" viewBox="${mark.viewBox}">${shapes(paths, c)}</svg>`;
 const page = (body) =>
   `<!doctype html><style>html,body{margin:0;background:transparent}div{display:flex;align-items:center;justify-content:center}svg{display:block}</style>${body}`;
+const tab = (size) =>
+  `<div style="width:${size}px;height:${size}px;border-radius:${(size * 7) / 32}px;background:#1b1b1b">${svg(mark.small, ON_TILE, size).replace("<svg ", '<svg style="transform:scale(.75)" ')}</div>`;
+// An .ico holding PNGs: a 6-byte header, 16 bytes for each image, then the images.
+const ico = (images) => {
+  const head = Buffer.alloc(6 + 16 * images.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(images.length, 4);
+  let at = head.length;
+  images.forEach(([size, png], i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(size, e);
+    head.writeUInt8(size, e + 1);
+    head.writeUInt16LE(1, e + 4);
+    head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(png.length, e + 8);
+    head.writeUInt32LE(at, e + 12);
+    at += png.length;
+  });
+  return Buffer.concat([head, ...images.map(([, png]) => png)]);
+};
 const PNGS = [
   // macOS: the tile is 824 of 1024, with its own shadow.
   [
@@ -49,16 +70,15 @@ const PNGS = [
     180,
     `<div style="width:180px;height:180px;background:linear-gradient(180deg,#2b2b2b,#151515)">${svg(mark.stones, ON_TILE, 108)}</div>`,
   ],
-  [
-    join(web, "favicon-32.png"),
-    32,
-    `<div style="width:32px;height:32px;border-radius:7px;background:#1b1b1b">${svg(mark.small, ON_TILE, 32).replace("<svg ", '<svg style="transform:scale(.75)" ')}</div>`,
-  ],
+  // These two also go into favicon.ico; the second only there.
+  [join(web, "favicon-32.png"), 32, tab(32), true],
+  [null, 48, tab(48), true],
 ];
 
 app.commandLine.appendSwitch("force-device-scale-factor", "1");
 app.whenReady().then(async () => {
-  for (const [file, size, body] of PNGS) {
+  const tabs = [];
+  for (const [file, size, body, inIco] of PNGS) {
     const w = new BrowserWindow({
       width: size,
       height: size,
@@ -72,10 +92,13 @@ app.whenReady().then(async () => {
     await new Promise((r) => setTimeout(r, 400));
     const img = await w.webContents.capturePage({ x: 0, y: 0, width: size, height: size });
     const got = img.getSize();
-    writeFileSync(file, (got.width === size ? img : img.resize({ width: size, height: size })).toPNG());
-    console.log(file, got.width, "x", got.height);
+    const png = (got.width === size ? img : img.resize({ width: size, height: size })).toPNG();
+    if (file) writeFileSync(file, png);
+    if (inIco) tabs.push([size, png]);
+    console.log(file ?? `favicon.ico at ${size}`, got.width, "x", got.height);
     w.destroy();
   }
+  writeFileSync(join(web, "favicon.ico"), ico(tabs));
   app.quit();
 });
 app.on("window-all-closed", () => {});

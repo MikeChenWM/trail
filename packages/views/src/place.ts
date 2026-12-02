@@ -1,7 +1,7 @@
 // Where you are: a list, and what's open over it. In a browser every place has an address, so it can be
 // sent, reloaded and gone back to; the desktop app (file://) keeps the same places without one.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HOME_ADDRESS } from "@trail/core";
+import { APP_PAGES, HOME_ADDRESS, appAddressAt } from "@trail/core";
 
 /** "needs-you": every approval in every project. "open" / "finished": across projects. Otherwise a project slug. */
 export type ViewId = "needs-you" | "open" | "finished" | "agents" | "skills" | `project:${string}`;
@@ -22,28 +22,16 @@ export const HOME: Place = { view: "needs-you", over: [] };
 export { HOME_ADDRESS };
 /** Addresses that open home and are replaced by its own: `/` (the landing's on the cloud), and a page taken out. */
 const SENT_HOME = ["/", "/overview"];
-const VIEWS: readonly string[] = ["needs-you", "open", "finished", "agents", "skills"];
-
-function decode(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-}
 
 /** The place an address names; null when it names none. */
 export function placeAt(path: string): Place | null {
-  const [head, name, more] = path.split("/").filter(Boolean).map(decode);
-  if (more !== undefined) return null;
-  if (head === undefined) return HOME; // and sent on to HOME_ADDRESS
-  // The Overview page was taken out: an old link to it lands at home.
-  if (head === "overview" && name === undefined) return HOME;
-  if (name === undefined) return VIEWS.includes(head) ? { view: head as ViewId, over: [] } : null;
-  if (head === "r") return { view: "needs-you", over: [{ record: Number(/^(?:[a-z][a-z0-9]*-)?(\d{1,9})$/i.exec(name)?.[1] ?? 0), key: name }] };
-  if (head === "skills") return { view: "skills", over: [{ skill: name }] };
-  if (head === "projects") return { view: `project:${name}`, over: [] };
-  return null;
+  const at = appAddressAt(path);
+  if (!at || "page" in at) return null;
+  if ("home" in at) return HOME; // and sent on to HOME_ADDRESS
+  if ("view" in at) return { view: at.view, over: [] };
+  if ("record" in at) return { view: "needs-you", over: [{ record: Number(/^(?:[a-z][a-z0-9]*-)?(\d{1,9})$/i.exec(at.record)?.[1] ?? 0), key: at.record }] };
+  if ("skill" in at) return { view: "skills", over: [{ skill: at.skill }] };
+  return { view: `project:${at.project}`, over: [] };
 }
 
 /**
@@ -76,8 +64,7 @@ export function opened(place: Place, o: Open): Place {
 }
 
 /** Pages with addresses of their own, outside these places. */
-const APART = ["/signin", "/device"];
-const routed = () => typeof location !== "undefined" && location.protocol.startsWith("http") && !APART.includes(location.pathname);
+const routed = () => typeof location !== "undefined" && location.protocol.startsWith("http") && !APP_PAGES.includes(location.pathname);
 
 /** What an entry in the browser's history holds. `up`: the one before it is what this was opened over. */
 interface Entry {

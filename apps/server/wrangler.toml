@@ -5,7 +5,9 @@ compatibility_date = "2026-10-01"
 [assets]
 binding = "ASSETS"
 directory = "../web/dist"
-not_found_handling = "single-page-application"
+# An address that is no file goes to the Worker, which answers the app's own (/needs-you, /r/T-12) with the app
+# and anything else as not found (src/account.ts, whetherFound).
+not_found_handling = "none"
 # /pricing, /about, /changelog, /blog, /signup and /login lead elsewhere for good (MOVED in src/account.ts);
 # /signin is the app, said to be it.
 run_worker_first = ["/", "/api/*", "/install", "/download/*", "/terms*", "/privacy*", "/pricing*", "/about*", "/changelog*", "/signin", "/signin/", "/blog", "/blog/", "/signup", "/signup/", "/login", "/login/"]

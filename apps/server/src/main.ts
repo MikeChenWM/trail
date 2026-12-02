@@ -21,12 +21,24 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { type Context, Hono } from "hono";
 import { FORMER_SITE_ADDRESSES, siteAddress, siteLanguageAt } from "@trail/core";
 import api from "./index";
-import { APP_ROBOTS, LEGAL_PATHS, MOVED_PATHS, ROOT_LANDING, legalPage, movedResponse, movedTo, rootLandingHeaders, signupOpen } from "./account";
+import {
+  APP_ROBOTS,
+  LEGAL_PATHS,
+  MOVED_PATHS,
+  ROOT_LANDING,
+  legalPage,
+  movedResponse,
+  movedTo,
+  rootLandingHeaders,
+  signupOpen,
+  slashMoved,
+  whetherFound,
+} from "./account";
 import type { FileStore } from "./auth";
 import { SqliteDb } from "./db";
 import { admin, setupLink } from "./admin";
 import { migrate, migrationsDir } from "./migrate";
-import { withPageHeaders } from "./pageHeaders";
+import { cacheControl, withPageHeaders } from "./pageHeaders";
 import { sweep } from "./sweep";
 
 // Settings may also come from a .env file in the working directory (never committed).
@@ -100,15 +112,12 @@ if (webDir) {
     await next();
     c.res = withPageHeaders(c.res, c.req.path);
   });
-  // Built files carry a hash in their name and never change; the page itself must be asked for
-  // again each time, or browsers keep showing the old version after an update.
-  const cache = (path: string) => (/\/assets\//.test(path) ? "public, max-age=31536000, immutable" : "no-cache");
   // The app (index.html), for an address that is no page of its own: said to be the app, so search engines
   // keep it out of their results (the page says so itself too).
   const theApp = (c: Context) => {
     c.header("Cache-Control", "no-cache");
     c.header("X-Robots-Tag", APP_ROBOTS);
-    return c.html(readFileSync(join(webDir, "index.html"), "utf8"));
+    return whetherFound(c.req.path, c.html(readFileSync(join(webDir, "index.html"), "utf8")));
   };
   // A built page, when it's shown here; the app otherwise, which says the page isn't there.
   const pageOr = (c: Context, page: string, shown: boolean) => {
@@ -118,6 +127,14 @@ if (webDir) {
   };
   // Addresses that lead elsewhere for good (/signup to /signin, /blog and /about to /docs), as the cloud's Worker sends them.
   app.on("GET", MOVED_PATHS, (c) => movedResponse(movedTo(c.req.path)!, new URL(c.req.url)));
+  // A language the landing no longer comes in (/fr) leads to English, as the cloud's _redirects say there.
+  app.on(
+    "GET",
+    FORMER_SITE_ADDRESSES.flatMap((a) => [a, `${a}/`]),
+    (c) => c.redirect("/", 301),
+  );
+  // An address ending in a slash is the page without it, as the cloud's Worker and _redirects send it.
+  app.get("*", (c, next) => slashMoved(new URL(c.req.url)) ?? next());
   app.on("GET", ["/signin", "/signin/"], theApp);
   // The hosted cloud's landing page, for trying it here (TRAIL_LANDING=1); self-hosted servers show signing in at /.
   if (process.env.TRAIL_LANDING === "1" && existsSync(join(webDir, "landing.html"))) {
@@ -141,12 +158,7 @@ if (webDir) {
   // (and /guide the agent guide, as public/_redirects says there). So are the landing's pictures of the app,
   // /site/app/<language>/<picture>.
   app.get("/guide", (c) => c.redirect("/docs/agent-guide", 301));
-  // A language the landing no longer comes in (/fr) leads to English, as the cloud's _redirects say there.
-  app.on(
-    "GET",
-    FORMER_SITE_ADDRESSES.flatMap((a) => [a, `${a}/`]),
-    (c) => c.redirect("/", 301),
-  );
+  app.get("/.well-known/llms.txt", (c) => c.redirect("/llms.txt", 301));
   app.on("GET", ["/docs", "/docs/*", "/site/app/*"], (c, next) => {
     const path = c.req.path.replace(/\/$/, "");
     const file = /^\/(?:docs(?:\/[a-z0-9-]+)*|site\/app\/[a-z-]+\/[a-z-]+)$/.test(path) && join(webDir, `${path}.html`);
@@ -154,10 +166,11 @@ if (webDir) {
     c.header("Cache-Control", "no-cache");
     return c.html(readFileSync(file, "utf8"));
   });
-  // The app is index.html however it's asked for: / here (where it isn't the landing) and by its own name.
-  app.on("GET", ["/", "/index.html"], theApp);
-  app.use("/*", serveStatic({ root: webDir, onFound: (path, c) => c.header("Cache-Control", cache(path)) }));
-  // The web app routes on the client: any other path gets index.html.
+  // The app is index.html at / here (where it isn't the landing); by its own name, it's sent there, as the cloud's assets do.
+  app.get("/", theApp);
+  app.get("/index.html", (c) => c.redirect("/", 301));
+  app.use("/*", serveStatic({ root: webDir, onFound: (_, c) => c.header("Cache-Control", cacheControl(c.req.path)) }));
+  // The web app routes on the client: any other path gets index.html, not found where it names nothing there.
   app.get("*", theApp);
 }
 
