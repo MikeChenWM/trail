@@ -1,0 +1,61 @@
+// One formatter and a few lint rules for the code: `pnpm format` writes, `pnpm format:check` and `pnpm lint` are
+// what CI runs. The settings are the style the code was already written in.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // Migrations are never edited once on main; builtinSkills.ts is written by apps/server/scripts/skills.mjs.
+    "includes": ["**", "!**/pnpm-lock.yaml", "!apps/server/migrations", "!apps/server/src/builtinSkills.ts", "!apps/site/public/site"]
+  },
+  "formatter": {
+    "enabled": true,
+    // CSS keeps one rule to a line, so the component set reads as a list; Markdown is prose and hand-set tables.
+    "includes": ["**", "!**/*.css", "!**/*.md"],
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 160,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all", "arrowParentheses": "always" }
+  },
+  "css": { "formatter": { "enabled": false } },
+  "html": { "formatter": { "enabled": false } },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    // Only rules that catch a bug, never a matter of taste. Add one when it would have caught a real mistake.
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUnreachable": "error",
+        "noConstAssign": "error",
+        "noSelfAssign": "error",
+        "useIsNan": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noSwitchDeclarations": "error",
+        "noUnsafeFinally": "error",
+        "noConstantCondition": "error",
+        "noChildrenProp": "error",
+        "useJsxKeyInIterable": "error"
+      },
+      "suspicious": {
+        "noDoubleEquals": "error",
+        "noDebugger": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateClassMembers": "error",
+        "noSelfCompare": "error",
+        "noAsyncPromiseExecutor": "error",
+        "noCompareNegZero": "error",
+        "noDuplicateJsxProps": "error",
+        "noFallthroughSwitchClause": "error",
+        "noRedeclare": "error",
+        "noImportAssign": "error",
+        "noSparseArray": "error"
+      }
+    }
+  }
+}

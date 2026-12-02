@@ -1,0 +1,91 @@
+{
+  "name": "@trail/desktop",
+  "productName": "trail",
+  "version": "0.1.0",
+  "private": true,
+  "license": "FSL-1.1-ALv2",
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc -p .",
+    "test": "echo 'no desktop unit tests'",
+    "dist": "node scripts/package.mjs",
+    "dist:install": "pnpm run dist && bash scripts/install-mac.sh",
+    "preview:upload": "node scripts/preview.mjs"
+  },
+  "devDependencies": {
+    "@trail/core": "workspace:*",
+    "@trail/views": "workspace:*",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "45.4.1",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "6.8.11",
+    "electron-vite": "6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.3.8"
+  },
+  "description": "Trail: a ledger where agents do the work and people approve what needs them",
+  "build": {
+    "appId": "app.trail.desktop",
+    "productName": "Trail",
+    "artifactName": "trail-${version}-mac-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "Trail",
+        "schemes": [
+          "trail"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": true
+    },
+    "dmg": {
+      "title": "Trail",
+      "artifactName": "trail-mac-${arch}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "dist/cli/trail.mjs",
+        "to": "cli/trail.mjs"
+      },
+      {
+        "from": "dist/server",
+        "to": "server"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "MikeChenWM",
+      "repo": "trail",
+      "releaseType": "release"
+    }
+  }
+}

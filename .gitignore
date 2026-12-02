@@ -1,0 +1,19 @@
+node_modules
+dist
+out
+release
+coverage
+data
+*.db
+*.db-*
+*.log
+.wrangler
+.dev.vars
+.env
+.env.*
+!.env.example
+.DS_Store
+# Each person's own agent settings, worktrees and notes for this machine
+.claude/
+CLAUDE.local.md
+AGENTS.local.md

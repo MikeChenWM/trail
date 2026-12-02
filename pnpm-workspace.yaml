@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Packages allowed to run install scripts (pnpm blocks them by default): Electron downloads its binary,
+# esbuild and workerd (wrangler's runtime) check theirs.
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+  - workerd
+# Never needed here: it builds Windows installers, and Trail ships for macOS.
+ignoredBuiltDependencies:
+  - electron-winstaller

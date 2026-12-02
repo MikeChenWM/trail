@@ -1,0 +1,19 @@
+# Every pull request and every push to main passes the same checks a release does (check.yml). A newer
+# push to the same pull request or branch cancels the run before it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml

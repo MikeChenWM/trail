@@ -1,0 +1,73 @@
+# Pushing a v* tag is the only way to release Trail (docs/releasing.md). The tag is the version of the
+# app, the CLI inside it and the CLI the server hands out. After the checks every change passes (check.yml),
+# the macOS app is built for Apple silicon and Intel, signed and notarized when the secrets are set,
+# checked, uploaded to a draft release, checked again from there, and only then published as Latest.
+# Without the secrets it still builds, unsigned, says so, and the release stays a draft.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: The tag is a release version
+        env:
+          TRAIL_VERSION: ${{ github.ref_name }}
+        run: node -e 'import("./apps/cli/scripts/version.mjs").then((m) => console.log("Releasing", m.releaseVersion()))'
+
+  check:
+    uses: ./.github/workflows/check.yml
+
+  mac:
+    needs: [version, check]
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      TRAIL_VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build for Apple silicon and Intel
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: pnpm --filter @trail/desktop dist --arch arm64,x64
+      - name: Keep the build with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: trail-${{ github.ref_name }}-mac
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/latest-mac.yml
+            apps/desktop/release/build.json
+          retention-days: 14
+      - name: Upload, check every file, then make it Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node apps/desktop/scripts/release.mjs "${{ github.ref_name }}"

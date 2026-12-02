@@ -1,0 +1,17 @@
+/* No system title bar on macOS. The traffic lights sit at the top of the sidebar, as in Linear;
+   that strip and the panel's bar move the window. */
+.side { position: relative; padding-top: 40px; }
+.side::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 40px; -webkit-app-region: drag; }
+.bar { -webkit-app-region: drag; }
+.bar button,
+.bar input,
+.bar select,
+.bar a {
+  -webkit-app-region: no-drag;
+}
+/* Sign-in pages fill the window: their background moves it, the card stays interactive. */
+.auth-page { -webkit-app-region: drag; }
+.auth-card { -webkit-app-region: no-drag; }
+/* The welcome fills the window too: its empty parts move it. */
+.welcome { -webkit-app-region: drag; }
+.welcome button { -webkit-app-region: no-drag; }

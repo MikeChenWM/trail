@@ -1,0 +1,29 @@
+{
+  "name": "@trail/server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "FSL-1.1-ALv2",
+  "type": "module",
+  "scripts": {
+    "dev": "PORT=${PORT:-8789} TRAIL_DB=${TRAIL_DB:-data/dev.db} tsx watch src/main.ts",
+    "dev:worker": "wrangler dev --port 8788",
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.mjs",
+    "bootstrap": "tsx src/admin.ts bootstrap",
+    "admin": "tsx src/admin.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@trail/core": "workspace:*",
+    "hono": "^4.13.19",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "wrangler": "4.168.0"
+  }
+}

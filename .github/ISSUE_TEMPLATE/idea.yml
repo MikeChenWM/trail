@@ -1,0 +1,25 @@
+name: Idea
+description: Something Trail should do, or do differently.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some things are left out on purpose: read "Not yet" in docs/design.md first. An idea is talked
+        through here before anyone builds it; a pull request for a feature without one may be closed.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you, or your agents, were trying to do, and what got in the way. Not the solution yet.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: How an agent would call it, and what a person would see.
+  - type: textarea
+    id: instead
+    attributes:
+      label: What you do now instead

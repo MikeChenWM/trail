@@ -1,0 +1,31 @@
+{
+  "name": "trail",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=23.6",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "pnpm run build:pages && pnpm --filter @trail/server dev",
+    "dev:web": "pnpm --filter @trail/web dev",
+    "dev:desktop": "pnpm --filter @trail/desktop dev",
+    "bootstrap": "pnpm --filter @trail/server bootstrap",
+    "typecheck": "tsc -p checks && pnpm -r typecheck",
+    "test": "vitest run --dir checks && pnpm -r test",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "build:pages": "pnpm --filter @trail/web --filter @trail/site build",
+    "build": "pnpm run build:pages && pnpm --filter @trail/server build",
+    "screenshots": "pnpm run build:pages && pnpm --filter @trail/site screenshots"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

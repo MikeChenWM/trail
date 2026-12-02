@@ -1,0 +1,69 @@
+name: Bug
+description: Something in Trail does the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A security problem goes to private vulnerability reporting instead (SECURITY.md), not here.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where it happens.
+      options:
+        - The trail command (apps/cli)
+        - The server or the API (apps/server)
+        - The pages, on the web or the desktop app (packages/views, apps/web)
+        - The desktop app itself (apps/desktop)
+        - The moves, stages and approvals (packages/core)
+        - The skills Trail comes with (skills)
+        - Self-hosting (deploy, docs/self-host.md)
+        - The documents
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`trail --version`, the desktop app's (Trail, About Trail), or the commit you built from."
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Server
+      options:
+        - The cloud (ontrail.si)
+        - My own server, Docker
+        - My own server, from the checkout
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Machine and agent
+      description: The operating system, and the agent tool if one was involved.
+      placeholder: macOS 26, Claude Code
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: Steps someone else can follow, with the commands you ran.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The output, error codes (`error[...]`) or screenshots. Take out tokens and anything private.
+    validations:
+      required: true

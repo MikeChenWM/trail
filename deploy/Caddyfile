@@ -1,0 +1,5 @@
+# HTTPS for trail: Caddy gets and renews the certificate for TRAIL_DOMAIN by itself.
+{$TRAIL_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy trail:8787
+}

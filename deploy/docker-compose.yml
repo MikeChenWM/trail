@@ -1,0 +1,48 @@
+# Trail, self-hosted. Copy deploy/ to the server, fill in .env (see .env.example), then either:
+#   docker compose --profile caddy up -d    the machine has a public address; Caddy gets HTTPS
+#   docker compose --profile tunnel up -d   no public address; a Cloudflare Tunnel brings traffic in
+# On first start, `docker compose logs trail` shows a one-time link that sets up your workspace.
+services:
+  trail:
+    build: ..
+    image: trail:latest
+    restart: unless-stopped
+    environment:
+      TRAIL_PUBLIC_URL: https://${TRAIL_DOMAIN:?set TRAIL_DOMAIN in .env}
+      # Optional: "Continue with Google" (docs/self-host.md). Without them, people use email and password.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - trail-data:/data
+    # Agents and the CLI on this same machine can also use http://localhost:8787.
+    ports:
+      - "127.0.0.1:8787:8787"
+
+  caddy:
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    depends_on: [trail]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TRAIL_DOMAIN: ${TRAIL_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [trail]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+
+volumes:
+  trail-data:
+  caddy-data:
+  caddy-config:

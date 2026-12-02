@@ -1,0 +1,65 @@
+name = "trail"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[assets]
+binding = "ASSETS"
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+# /pricing, /about, /changelog, /blog, /signup and /login lead elsewhere for good (MOVED in src/account.ts);
+# /signin is the app, said to be it.
+run_worker_first = ["/", "/api/*", "/install", "/download/*", "/terms*", "/privacy*", "/pricing*", "/about*", "/changelog*", "/signin", "/signin/", "/blog", "/blog/", "/signup", "/signup/", "/login", "/login/"]
+
+# Local dev uses a local D1 file under .wrangler/; this id only matters once deployed.
+[[d1_databases]]
+binding = "DB"
+database_name = "trail"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Every file's bytes (the database keeps their rows); a folder under .wrangler/ in local dev.
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "trail-files"
+
+# The desktop app's preview builds, handed out at /download (src/downloads.ts); none of people's files.
+[[r2_buckets]]
+binding = "DOWNLOADS"
+bucket_name = "trail-downloads"
+
+# What piles up (expired sign-in steps, files nothing took) goes once a day: src/sweep.ts.
+[triggers]
+crons = ["17 3 * * *"]
+
+# The hosted cloud edition: `wrangler deploy --env production` (see docs/self-host.md for the Node
+# edition). Google sign-in reads GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, set as secrets.
+[env.production]
+routes = [{ pattern = "ontrail.si", custom_domain = true }]
+# Nothing goes out while the Terms or the Privacy Policy lack who runs the cloud (apps/site/legal.ts).
+build = { command = "node scripts/legal-ready.mjs" }
+
+[env.production.vars]
+TRAIL_PUBLIC_URL = "https://ontrail.si"
+# Anyone with a Google account gets a workspace of their own, and each keeps up to 1 GB of files.
+TRAIL_SIGNUP = "open"
+TRAIL_STORAGE_MB = "1000"
+# Every workspace shares one D1 database, capped at 10 GB; past 8 GB it takes only short writes (src/room.ts),
+# and from 80% of that the workspace that runs the cloud hears of it in trail status.
+TRAIL_DB_LIMIT_MB = "8000"
+TRAIL_OPERATOR_WORKSPACE = "0f61b630-dccd-4744-bc3e-7299498a2401"
+# A visitor who isn't signed in sees the landing page at / (apps/site/landing.html); self-hosted servers don't.
+TRAIL_LANDING = "1"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "trail"
+database_id = "7793c1c9-5338-487b-91ed-dcc60aa78f16"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "FILES"
+bucket_name = "trail-files"
+
+[[env.production.r2_buckets]]
+binding = "DOWNLOADS"
+bucket_name = "trail-downloads"
