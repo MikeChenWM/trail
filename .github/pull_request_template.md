@@ -1,34 +1,33 @@
-<!-- Read CONTRIBUTING.md first. A change that isn't a fix starts as an issue we agreed on: link it. -->
+<!-- Thanks for contributing! Please read CONTRIBUTING.md first. Anything bigger than a fix starts as an issue we agreed on. -->
 
-## Problem
+## Summary
 
-<!-- What's wrong or missing, for whom, and how you know. Link the issue. -->
+<!-- What does this change, and why? -->
 
-## Change
+Closes #
 
-<!-- What is true after this pull request that wasn't before. -->
+## Type of change
 
-## Scope
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Documentation
+- [ ] Refactor or chore
 
-<!-- What this touches (packages, the API, the database, pages) and what it leaves alone on purpose. -->
+## How was this tested?
 
-## Verification
+<!-- The commands you ran and what you saw. "Tests pass" alone isn't enough: say what you checked by hand, and what you didn't. -->
 
-<!--
-What you ran and what you saw: commands and their result, screenshots of a page before and after
-(light and dark, at desktop and phone width), the CLI's output. "Tests pass" is not evidence on its own:
-say what you checked by hand, and what you didn't check.
--->
+## Screenshots
 
-- [ ] `pnpm format`, `pnpm lint`, `pnpm typecheck` and `pnpm test`
-- [ ] `bash apps/server/scripts/smoke.sh`, also with `SMOKE_RUNTIME=worker` (the API, the CLI or the database changed)
-- [ ] Clicked through in a browser (a page changed)
-- [ ] `docs/design.md` updated (a decision changed)
-- [ ] Every commit signed off (`git commit -s`)
+<!-- If a page changed: before and after, light and dark, at desktop and phone width. -->
 
-## How it was made
+## Checklist
 
-<!--
-Written by hand, or with an agent? If an agent wrote some of it, name the model and the harness
-(for example "Claude Opus in Claude Code", "GPT in Codex CLI"), and say which parts you read yourself.
--->
+- [ ] `pnpm format`, `pnpm lint`, `pnpm typecheck` and `pnpm test` pass
+- [ ] `bash apps/server/scripts/smoke.sh` passes, also with `SMOKE_RUNTIME=worker` (if the API, the CLI or the database changed)
+- [ ] `docs/design.md` is updated (if a decision changed)
+- [ ] Every commit is signed off (`git commit -s`)
+
+## AI assistance
+
+<!-- If an AI agent wrote any of this, name the model and the tool (for example "Claude Opus in Claude Code"), and say which parts you reviewed yourself. -->
