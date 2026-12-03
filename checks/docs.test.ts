@@ -27,7 +27,11 @@ const DOCS = [
  * The docs' own pages (apps/site/docs, served at /docs), where this checkout has the cloud's site: they name commands
  * as the documents do; their links are the site's addresses, held in its own checks.
  */
-const SITE = existsSync(join(repo, "apps/site/docs")) ? readdirSync(join(repo, "apps/site/docs")).map((f) => `apps/site/docs/${f}`) : [];
+const SITE = existsSync(join(repo, "apps/site/docs"))
+  ? readdirSync(join(repo, "apps/site/docs"), { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => `apps/site/docs/${f}`)
+  : [];
 /** The skills that come with Trail: agents run what they say, as they run the guide. */
 const SKILLS = ["skills/trail-project/SKILL.md", "skills/trail-result/SKILL.md", "skills/trail-skill/SKILL.md"];
 const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: repo, encoding: "utf8" }).split("\n").filter(Boolean);
@@ -312,11 +316,14 @@ describe("how it reads", () => {
   it("the repo is in English, but for the translations", () => {
     const bad = tracked
       // Translations are the one place for other languages' words, and the landing's casts, someone's own words
-      // in their language (checks/locales.test.ts and apps/site/checks/locales.test.ts hold them).
+      // in their language (checks/locales.test.ts and apps/site/checks/locales.test.ts hold them), and the docs'
+      // pages in another language (apps/site/docs/<tag>/, held by apps/site/checks/site.test.ts).
       .filter(
         (f) =>
           /\.(tsx?|mjs|cjs|css|html|json|md|sql|toml|ya?ml)$/.test(f) &&
-          !/\.test\.tsx?$|pnpm-lock|(^|\/)locales\/[^/]+\.json$|^apps\/site\/(?:casts|scenes)\/[\w-]+\.json$/.test(f),
+          !/\.test\.tsx?$|pnpm-lock|(^|\/)locales\/[^/]+\.json$|^apps\/site\/(?:casts|scenes)\/[\w-]+\.json$|^apps\/site\/docs\/[a-z]{2}-[A-Z]{2}\/[\w-]+\.(?:md|json)$/.test(
+            f,
+          ),
       )
       .filter((f) => existsSync(join(repo, f)))
       .flatMap((f) =>

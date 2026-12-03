@@ -2108,6 +2108,12 @@ if [ -n "$site" ]; then
   page=$(curl -s "$url/docs/approvals.md"); grep -q '^# Approvals and deciding' <<<"$page" || fail "a docs page's Markdown isn't beside it"
   page=$(curl -s "$url/llms-full.txt"); grep -q '^# The agent guide' <<<"$page" || fail "llms-full.txt hasn't the docs"
   [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url/guide")" = "301 $url/docs/agent-guide" ] || fail "/guide doesn't lead to the agent guide"
+  # a language's own docs, where the site has some, at its own address
+  for p in /zh-cn/docs /zh-cn/docs/approvals; do
+    [ -f "../web/dist$p.html" ] || continue
+    page=$(curl -sL "$url$p"); grep -q "<link rel=\"canonical\" href=\"https://ontrail.si$p\"" <<<"$page" || fail "$p isn't its docs page"
+  done
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/xx/docs")" = "404" ] || fail "/xx/docs, in no language, is a page"
 fi
 # addresses people guess lead to the page that's there, for good, keeping what was asked after the "?"
 for p in /signup /signup/ /login; do
