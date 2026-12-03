@@ -155,13 +155,15 @@ if (webDir) {
   // The cloud's Terms and Privacy Policy, where sign-up is open (TRAIL_SIGNUP=open); here otherwise the app.
   app.on("GET", LEGAL_PATHS, (c) => pageOr(c, `${legalPage(c.req.path)!.slice(1)}.html`, signupOpen(env)));
   // The docs, for anyone, signed in or not: /docs/<page> is docs/<page>.html, as the cloud's assets serve it
-  // (and /guide the agent guide, as public/_redirects says there). So are the landing's pictures of the app,
-  // /site/app/<language>/<picture>.
+  // (and /guide the agent guide, as public/_redirects says there), and a language's own, /zh-cn/docs/<page>,
+  // is zh-cn/docs/<page>.html. So are the landing's pictures of the app, /site/app/<language>/<picture>.
   app.get("/guide", (c) => c.redirect("/docs/agent-guide", 301));
   app.get("/.well-known/llms.txt", (c) => c.redirect("/llms.txt", 301));
-  app.on("GET", ["/docs", "/docs/*", "/site/app/*"], (c, next) => {
+  app.on("GET", ["/docs", "/docs/*", "/:language/docs", "/:language/docs/*", "/site/app/*"], (c, next) => {
     const path = c.req.path.replace(/\/$/, "");
-    const file = /^\/(?:docs(?:\/[a-z0-9-]+)*|site\/app\/[a-z-]+\/[a-z-]+)$/.test(path) && join(webDir, `${path}.html`);
+    const language = /^\/([a-z-]+)\/docs(?:\/|$)/.exec(path)?.[1];
+    if (language && !siteLanguageAt(`/${language}`)) return next();
+    const file = /^\/(?:(?:[a-z-]+\/)?docs(?:\/[a-z0-9-]+)*|site\/app\/[a-z-]+\/[a-z-]+)$/.test(path) && join(webDir, `${path}.html`);
     if (!file || !existsSync(file)) return next();
     c.header("Cache-Control", "no-cache");
     return c.html(readFileSync(file, "utf8"));
