@@ -105,18 +105,17 @@ export function siteAddress(tag: LanguageTag): string {
   return tag === "en" ? "/" : `/${tag.toLowerCase()}`;
 }
 
-/** The language a site address is in, of those Trail's words come in (/en too, for English by choice); else null. */
+/** The language a site address is in, of those Trail's words come in other than English, which is /; else null. */
 export function siteLanguageAt(path: string): LanguageTag | null {
   const want = path.replace(/(.)\/+$/, "$1").toLowerCase();
-  if (want === "/en") return "en";
   return SCREEN_LANGUAGES.find((t) => t !== "en" && siteAddress(t) === want) ?? null;
 }
 
 /**
- * The addresses of the languages Trail's words don't come in (/fr, /pt-br): the landing had a page at
- * most of them, and links to them still go to the English one, for good.
+ * Addresses the landing had that now go to the English one at /, for good: each language Trail's words
+ * don't come in (/fr, /pt-br), and /en, English by choice while / picked a language for each visitor.
  */
-export const FORMER_SITE_ADDRESSES: readonly string[] = LANGUAGE_TAGS.filter((t) => !SCREEN_LANGUAGES.includes(t)).map(siteAddress);
+export const FORMER_SITE_ADDRESSES: readonly string[] = [...LANGUAGE_TAGS.filter((t) => !SCREEN_LANGUAGES.includes(t)).map(siteAddress), "/en"];
 
 const base = (tag: string) => tag.split("-")[0]!.toLowerCase();
 
