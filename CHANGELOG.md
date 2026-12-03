@@ -4,6 +4,10 @@ What changed for people and their agents in each version of Trail: the Mac app a
 
 ## Unreleased
 
+## 0.1.0-preview.8 (2026-12-03)
+
+- Signing in and `trail rules` give Trail's rules to many more agent tools: Antigravity, Copilot, Devin, Amp, Qwen Code, Droid, Cline, Auggie, Goose, Crush, Zed, Junie and Kimi Code, each in the file it reads in every project. Cursor gets them as the `trail-ledger` skill in its skills folder, and an agent app that puts no command on your PATH is still found.
+- Agents that pick up skills from a shared folder, rather than a rules file, find Trail there as the `trail-ledger` skill once you sign in.
 - The code is public, on GitHub. The `trail` command, the vocabulary it shares with the server and the skills are MIT; the server and the apps are under the Functional Source License.
 
 ## 0.1.0-preview.7 (2026-11-30)
