@@ -19,7 +19,7 @@
   "uses Trail": "usa Trail",
   "not using Trail": "no usa Trail",
   "no rules file": "sin archivo de reglas",
-  "No agent tools found on PATH.": "No se encontraron herramientas de agentes en el PATH.",
+  "No agent tools found.": "No se encontraron herramientas de agentes.",
   "Approve it in the Trail app, or open this page on any device:": "Apruébalo en la app de Trail o abre esta página en cualquier dispositivo:",
   "Check that it shows {code}. Waiting… (Ctrl+C to cancel)": "Comprueba que muestra {code}. Esperando… (Ctrl+C para cancelar)",
   "This Trail came with the Trail app, which updates itself and it.": "Este Trail viene con la app de Trail y se actualiza junto con ella.",

@@ -19,7 +19,7 @@
   "uses Trail": "Trail を使用",
   "not using Trail": "Trail 未使用",
   "no rules file": "ルールファイルなし",
-  "No agent tools found on PATH.": "PATH にエージェントのツールが見つかりません。",
+  "No agent tools found.": "エージェントのツールが見つかりません。",
   "Approve it in the Trail app, or open this page on any device:": "Trail アプリで許可するか、任意のデバイスでこのページを開いてください：",
   "Check that it shows {code}. Waiting… (Ctrl+C to cancel)": "{code} が表示されていることを確認してください。待機中…（Ctrl+C でキャンセル）",
   "This Trail came with the Trail app, which updates itself and it.": "この Trail は Trail アプリに付属しており、アプリと一緒に更新されます。",

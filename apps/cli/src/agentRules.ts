@@ -7,7 +7,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, realpathSync } from "node:fs";
-import { access, readFile, readlink, realpath, stat } from "node:fs/promises";
+import { access, readFile, readlink, realpath, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { AGENT_TOOLS, rulesCommand, skillsToTell, type AgentTool, type Skill, type SkillRef } from "@trail/core";
@@ -89,6 +89,19 @@ async function which(bin: string, path: string): Promise<string | null> {
   return null;
 }
 
+/** The first of these paths (~ for home) that's on this machine, or null. */
+async function firstThere(paths: string[]): Promise<string | null> {
+  for (const p of paths.map(expand))
+    if (
+      await access(p).then(
+        () => true,
+        () => false,
+      )
+    )
+      return p;
+  return null;
+}
+
 async function usesTrail(rules: string | null): Promise<boolean> {
   if (!rules) return false;
   const text = await readFile(expand(rules), "utf8").catch(() => "");
@@ -117,24 +130,29 @@ async function rulesFiles(): Promise<Map<string, string>> {
 /** The other tools whose rules file is this tool's, through a link. */
 const sharing = (client: string, files: Map<string, string>) => [...files].filter(([c, f]) => c !== client && f === files.get(client)).map(([c]) => c);
 
-/** The agent tools on this machine's PATH, each with its version and whether its rules mention Trail. */
+/** The agent tools on this machine, by their command on PATH or their app, each with its version and whether its rules mention Trail. */
 export async function findAgentTools(path = process.env.PATH ?? ""): Promise<AgentTool[]> {
   const env = { ...process.env, PATH: path, NO_COLOR: "1" };
   const files = await rulesFiles();
   const found = await Promise.all(
     AGENT_TOOLS.map(async (t): Promise<AgentTool | null> => {
+      // Its command, or else its app or its folder in home: a desktop app often puts no command on PATH.
       const bin = await which(t.bin, path);
-      if (!bin) return null;
-      const out = await run(bin, ["--version"], env);
+      const there = bin ?? (await firstThere(t.installed ?? []));
+      if (!there) return null;
+      const out = bin ? await run(bin, ["--version"], env) : null;
       const version = out?.trim().split("\n")[0]?.slice(0, 60) || null;
       const real = files.get(t.client);
       const shares = sharing(t.client, files);
+      const skill = toolSkill(t.client);
+      const skillFile = skill ? join(expand(skill.folder), LEDGER_SKILL, "SKILL.md") : null;
       return {
         client: t.client,
-        path: shortHome(bin),
+        path: shortHome(there),
         version,
         rules: t.rules,
-        uses_trail: await usesTrail(t.rules),
+        uses_trail: skillFile ? await firstThere([skillFile]).then(Boolean) : await usesTrail(t.rules),
+        ...(skillFile ? { skill: shortHome(skillFile) } : {}),
         ...(real && shortHome(real) !== t.rules ? { rules_file: shortHome(real) } : {}),
         ...(shares.length ? { shares_with: shares } : {}),
       };
@@ -192,8 +210,8 @@ export async function setRules(
 ): Promise<{ client: string; rules: string; file: string; uses_trail: boolean }[]> {
   const files = await rulesFiles();
   const rules = rulesFor(command ?? (await ownCommand()));
-  for (const c of clients) if (!files.has(c)) throw new Error("This tool has no standing rules file Trail knows.");
-  for (const file of new Set(clients.map((c) => files.get(c)!))) {
+  for (const c of clients) if (!files.has(c) && !toolSkill(c)) throw new Error("This tool has no standing rules file Trail knows.");
+  for (const file of new Set(clients.filter((c) => files.has(c)).map((c) => files.get(c)!))) {
     const text = await readFile(file, "utf8").catch(() => "");
     if (on) {
       if (!hasRules(text)) await replaceFile(file, withRules(text, rules));
@@ -213,6 +231,17 @@ export async function setRules(
   });
   return Promise.all(
     clients.map(async (c) => {
+      const skill = toolSkill(c);
+      if (skill) {
+        const path = join(expand(skill.folder), LEDGER_SKILL, "SKILL.md");
+        if (on) await keepLedgerSkill({ catalog: expand(skill.folder), when: expand(skill.when), command });
+        else await rm(dirname(path), { recursive: true, force: true });
+        const uses = await access(path).then(
+          () => true,
+          () => false,
+        );
+        return { client: c, rules: shortHome(path), file: shortHome(path), uses_trail: uses };
+      }
       const rules = AGENT_TOOLS.find((t) => t.client === c)!.rules!;
       return { client: c, rules, file: shortHome(files.get(c)!), uses_trail: await usesTrail(rules) };
     }),
@@ -260,7 +289,7 @@ export async function keepRulesCurrent(version: string): Promise<void> {
   const written = rulesWritten(version);
   if (process.env.TRAIL_CONFIG) return;
   // The skill is a write of its own: `rules_written` says nothing of it, so it's looked at every run.
-  if (loadConfig().profiles?.default) await keepLedgerSkill();
+  if (loadConfig().profiles?.default) await keepLedgerSkills();
   if (loadConfig().rules_written === written) return;
   const rules = rulesFor(await ownCommand());
   for (const file of new Set((await rulesFiles()).values())) {
@@ -474,6 +503,14 @@ export const LEDGER_SKILL = "trail-ledger";
 const SKILL_CATALOG = "~/agent-data/workflows";
 /** The folder of skills such agents read: TRAIL_SKILL_CATALOG names another (tests). */
 export const skillCatalog = () => process.env.TRAIL_SKILL_CATALOG || expand(SKILL_CATALOG);
+/**
+ * A tool's own folder of skills, for a tool that has no standing rules file but reads skills from home:
+ * written where the tool is (its folder in home), even before the skills folder is. Cursor keeps its
+ * User Rules in its settings and reads ~/.cursor/skills (cursor.com/docs/skills).
+ */
+const TOOL_SKILLS: { client: string; folder: string; when: string }[] = [{ client: "cursor", folder: "~/.cursor/skills", when: "~/.cursor" }];
+/** This tool's own folder of skills, where Trail's goes in place of rules, if it has one. */
+export const toolSkill = (client: string) => TOOL_SKILLS.find((t) => t.client === client);
 
 /** A block Trail writes into rules files, without the markers around it. */
 const unmarked = (block: string) =>
@@ -517,12 +554,12 @@ export type LedgerSkill = { file: string; state: "written" | "current" | "no_fol
  * Writes the skill where the folder of skills is, or brings the one there up to date; without the folder,
  * nothing. It never throws: what it couldn't do, it says. \`dry\` only says what a run would do.
  */
-export async function keepLedgerSkill(opts: { command?: string; catalog?: string; dry?: boolean } = {}): Promise<LedgerSkill> {
+export async function keepLedgerSkill(opts: { command?: string; catalog?: string; when?: string; dry?: boolean } = {}): Promise<LedgerSkill> {
   const catalog = opts.catalog ?? skillCatalog();
   const path = join(catalog, LEDGER_SKILL, "SKILL.md");
   const file = shortHome(path);
   try {
-    const there = await stat(catalog).then(
+    const there = await stat(opts.when ?? catalog).then(
       (s) => s.isDirectory(),
       () => false,
     );
@@ -534,4 +571,17 @@ export async function keepLedgerSkill(opts: { command?: string; catalog?: string
   } catch (e) {
     return { file, state: "not_written", why: (e as NodeJS.ErrnoException).code ?? (e as Error).message };
   }
+}
+
+/**
+ * The skill everywhere it goes: the shared folder of skills, and the skills folder of each tool here that
+ * reads skills but no rules file, unless the person switched that tool off. Only where something happened
+ * or went wrong: most machines have none of these.
+ */
+export async function keepLedgerSkills(opts: { command?: string; dry?: boolean } = {}): Promise<LedgerSkill[]> {
+  const command = opts.command ?? (await ownCommand());
+  const off = new Set(rulesOff());
+  const tools = TOOL_SKILLS.filter((t) => !off.has(t.client)).map((t) => ({ catalog: expand(t.folder), when: expand(t.when) }));
+  const done = await Promise.all([{ catalog: skillCatalog() }, ...tools].map((at) => keepLedgerSkill({ ...at, command, dry: opts.dry })));
+  return done.filter((d) => d.state !== "no_folder");
 }

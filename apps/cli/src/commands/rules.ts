@@ -1,6 +1,6 @@
 // trail rules: which agent tools on this machine carry Trail's rules (agentRules.ts writes them).
 import { WORDS_FLAGS, AGENT_TOOLS, clientLabel, type AgentTool } from "@trail/core";
-import { alsoChanged, findAgentTools, RULES_LINE, setRules } from "../agentRules.ts";
+import { alsoChanged, findAgentTools, RULES_LINE, setRules, toolSkill } from "../agentRules.ts";
 import { resolveProfile } from "../config.mjs";
 import { wordsOf } from "../lib/decided.ts";
 import type { Ctx } from "../lib/context.ts";
@@ -18,12 +18,12 @@ export async function rules(ctx: Ctx) {
     if (!named.length || tools.some((t) => !t))
       usage(
         "unknown_tool",
-        `Which tool? One of: ${AGENT_TOOLS.filter((t) => t.rules)
+        `Which tool? One of: ${AGENT_TOOLS.filter((t) => t.rules || toolSkill(t.client))
           .map((t) => t.client)
           .join(", ")}`,
       );
     const clients = [...new Set(tools.map((t) => t!.client))];
-    const without = clients.find((c) => !AGENT_TOOLS.find((t) => t.client === c)!.rules);
+    const without = clients.find((c) => !AGENT_TOOLS.find((t) => t.client === c)!.rules && !toolSkill(c));
     if (without)
       throw new CliError(
         "no_rules_file",
@@ -78,10 +78,10 @@ export async function rules(ctx: Ctx) {
       ? tools
           .map(
             (t) =>
-              `${pad(clientLabel(t.client), 16)} ${pad(t.rules ? (t.uses_trail ? say("uses Trail") : say("not using Trail")) : say("no rules file"), 16)} ${t.rules ? `${t.rules}${sameFile(t)}` : say("add this line to its instructions: {line}", { line: RULES_LINE })}`,
+              `${pad(clientLabel(t.client), 16)} ${pad(t.rules || t.skill ? (t.uses_trail ? say("uses Trail") : say("not using Trail")) : say("no rules file"), 16)} ${t.rules ? `${t.rules}${sameFile(t)}` : `${t.skill ? `${t.skill}; ` : ""}${say("add this line to its instructions: {line}", { line: RULES_LINE })}`}`,
           )
           .join("\n")
-      : say("No agent tools found on PATH."),
+      : say("No agent tools found."),
   );
 }
 

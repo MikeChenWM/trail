@@ -1640,7 +1640,7 @@ export interface SignInLinkInfo {
   state: "ok" | "used" | "expired";
 }
 
-/** Display names for clients Trail recognises (each has its logo); others show their client id. */
+/** Display names for clients Trail recognises (most have their mark in views' LOGOS); others show their client id. */
 export const CLIENT_LABEL: Record<string, string> = {
   "claude-code": "Claude",
   codex: "Codex",
@@ -1653,6 +1653,17 @@ export const CLIENT_LABEL: Record<string, string> = {
   opencode: "OpenCode",
   copilot: "Copilot",
   kiro: "Kiro",
+  devin: "Devin",
+  amp: "Amp",
+  qwen: "Qwen Code",
+  droid: "Droid",
+  cline: "Cline",
+  auggie: "Auggie",
+  goose: "Goose",
+  crush: "Crush",
+  zed: "Zed",
+  junie: "Junie",
+  kimi: "Kimi Code",
   pi: "Pi",
   fx: "fx",
   muse: "Muse Code",
@@ -1742,26 +1753,66 @@ const CLIENT_ALIASES: Record<string, string> = {
   "copilot-cli": "copilot",
   "github-copilot": "copilot",
   "kiro-cli": "kiro",
+  windsurf: "devin",
+  "devin-cli": "devin",
+  "qwen-code": "qwen",
+  factory: "droid",
+  "factory-droid": "droid",
+  augment: "auggie",
+  "kimi-cli": "kimi",
+  "kimi-code": "kimi",
   "muse-code": "muse",
   grokbot: "grok-bot",
 };
 
 /**
- * Agent tools Trail looks for on a person's machine: the command that runs each one, and the file
- * of standing rules it reads in every project, if it has one, where Trail's rules can go.
+ * Agent tools Trail looks for on a person's machine: the command that runs each one, where else it shows
+ * it's installed when it put no command on PATH (its app, its folder in home), and the file of standing
+ * rules it reads in every project, if it has one, where Trail's rules can go.
  */
-export const AGENT_TOOLS: { client: string; bin: string; rules: string | null }[] = [
+export const AGENT_TOOLS: { client: string; bin: string; installed?: string[]; rules: string | null }[] = [
   { client: "claude-code", bin: "claude", rules: "~/.claude/CLAUDE.md" },
   { client: "codex", bin: "codex", rules: "~/.codex/AGENTS.md" },
-  { client: "cursor", bin: "cursor-agent", rules: null },
+  // Cursor keeps its User Rules in its settings, no file (cursor.com/docs/rules); it reads skills from
+  // ~/.cursor/skills, so it gets Trail's as a skill there (agentRules.ts) and the line for its settings.
+  { client: "cursor", bin: "cursor-agent", installed: ["/Applications/Cursor.app", "~/Applications/Cursor.app", "~/.cursor"], rules: null },
   { client: "gemini", bin: "gemini", rules: "~/.gemini/GEMINI.md" },
-  { client: "antigravity", bin: "agy", rules: null },
+  // Antigravity reads ~/.gemini/GEMINI.md as global rules, the file Gemini CLI reads (antigravity.google/docs/rules,
+  // and its own agy-customizations skill), so the two share it.
+  {
+    client: "antigravity",
+    bin: "agy",
+    installed: ["/Applications/Antigravity.app", "~/Applications/Antigravity.app", "~/.gemini/antigravity-cli", "~/.gemini/antigravity"],
+    rules: "~/.gemini/GEMINI.md",
+  },
   // Grok Build (xAI) always reads every file in ~/.grok/rules/ as global rules (its user guide,
   // docs/user-guide/12-project-rules.md in xai-org/grok-build), so Trail's is a file of its own there.
   { client: "grok", bin: "grok", rules: "~/.grok/rules/trail.md" },
   { client: "opencode", bin: "opencode", rules: "~/.config/opencode/AGENTS.md" },
-  { client: "copilot", bin: "copilot", rules: null },
+  // docs.github.com, Copilot CLI, "Add custom instructions": user-level instructions for every repository.
+  { client: "copilot", bin: "copilot", rules: "~/.copilot/copilot-instructions.md" },
   { client: "kiro", bin: "kiro-cli", rules: "~/.kiro/steering/trail.md" },
+  // Windsurf became Devin Desktop (2026-06); it and the Devin CLI read ~/.devin/global_rules.md, always on
+  // (docs.devin.ai, Rules).
+  {
+    client: "devin",
+    bin: "devin",
+    installed: ["/Applications/Devin.app", "/Applications/Windsurf.app", "~/Applications/Devin.app", "~/Applications/Windsurf.app", "~/.devin"],
+    rules: "~/.devin/global_rules.md",
+  },
+  // Each below reads this file, or every file in this folder, in every project (its own docs: ampcode.com,
+  // Qwen Code's Memory, docs.factory.ai, docs.cline.bot, docs.augmentcode.com, goose-docs.ai, Crush's README,
+  // zed.dev, junie.jetbrains.com, kimi.com). Kilo isn't here: a file of its own there hides ~/.claude/CLAUDE.md from it.
+  { client: "amp", bin: "amp", rules: "~/.config/amp/AGENTS.md" },
+  { client: "qwen", bin: "qwen", rules: "~/.qwen/QWEN.md" },
+  { client: "droid", bin: "droid", rules: "~/.factory/AGENTS.md" },
+  { client: "cline", bin: "cline", installed: ["~/.cline"], rules: "~/.cline/rules/trail.md" },
+  { client: "auggie", bin: "auggie", installed: ["~/.augment"], rules: "~/.augment/rules/trail.md" },
+  { client: "goose", bin: "goose", installed: ["/Applications/Goose.app", "~/.config/goose"], rules: "~/.config/goose/.goosehints" },
+  { client: "crush", bin: "crush", rules: "~/.config/crush/CRUSH.md" },
+  { client: "zed", bin: "zed", installed: ["/Applications/Zed.app", "~/Applications/Zed.app"], rules: "~/.config/zed/AGENTS.md" },
+  { client: "junie", bin: "junie", rules: "~/.junie/AGENTS.md" },
+  { client: "kimi", bin: "kimi", rules: "~/.kimi-code/AGENTS.md" },
 ];
 
 /** An agent tool found on this machine (the desktop app looks). */
@@ -1777,6 +1828,8 @@ export interface AgentTool {
   rules_file?: string;
   /** Other tools whose rules file is this same file: on or off, they go together. */
   shares_with?: string[];
+  /** For a tool with no rules file that reads skills from home: where Trail's skill goes. `uses_trail` says it's there. */
+  skill?: string;
 }
 
 /** Where the desktop app keeps the records: on this computer (it runs Trail itself), or on a server. */
