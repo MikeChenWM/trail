@@ -86,10 +86,12 @@ export async function doctor(ctx: Ctx) {
           : ctx.agent
             ? `not using Trail: it's your person's call. Ask them; when they say yes: trail rules on ${t.client} ${WORDS_FLAGS}`
             : `not using Trail: trail rules on ${t.client}`
-        : `not using Trail: no rules file Trail can write to; add this line to its instructions: ${RULES_LINE}`;
+        : t.skill
+          ? `${t.uses_trail ? `has Trail's skill (${t.skill})` : `not using Trail: trail rules on ${t.client}`}; no rules file, so add this line to its rules in its settings: ${RULES_LINE}`
+          : `not using Trail: no rules file Trail can write to; add this line to its instructions: ${RULES_LINE}`;
     add(clientLabel(t.client), theirs && t.uses_trail ? true : null, `${t.version ?? t.path} · ${rules}`);
   }
-  if (!tools.length) add("Agents", null, `None found on PATH (${AGENT_TOOLS.map((a) => a.bin).join(", ")})`);
+  if (!tools.length) add("Agents", null, `None found (${AGENT_TOOLS.map((a) => a.bin).join(", ")}, or their apps)`);
 
   if (git(["rev-parse", "--is-inside-work-tree"]) === "true") {
     const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]) ?? "?";

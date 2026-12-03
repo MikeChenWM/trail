@@ -17,7 +17,7 @@ import {
   sizeLabel,
   type Storage,
 } from "@trail/core";
-import { addRulesWhereMissing, byFile, findAgentTools, keepLedgerSkill, LEDGER_SKILL, RULES_LINE, wouldAdd, type LedgerSkill } from "../agentRules.ts";
+import { addRulesWhereMissing, byFile, findAgentTools, keepLedgerSkills, LEDGER_SKILL, RULES_LINE, wouldAdd, type LedgerSkill } from "../agentRules.ts";
 import { configPath, loadConfig, type Profile, saveProfile, writeWhole } from "../config.mjs";
 import { wordsOf } from "../lib/decided.ts";
 import type { Ctx } from "../lib/context.ts";
@@ -111,9 +111,9 @@ export async function login(ctx: Ctx) {
     );
   }
   // The skill for agents that read skills, not rules files, is named before it's written too.
-  const skillComing = piped || ctx.opt["no-rules"] ? null : await keepLedgerSkill({ dry: true });
-  if (skillComing?.state === "written")
-    console.error(say("Signing in also writes the {name} skill to {file}.", { name: LEDGER_SKILL, file: skillComing.file }));
+  const skillComing = piped || ctx.opt["no-rules"] ? [] : await keepLedgerSkills({ dry: true });
+  for (const s of skillComing.filter((s) => s.state === "written"))
+    console.error(say("Signing in also writes the {name} skill to {file}.", { name: LEDGER_SKILL, file: s.file }));
   const runAgain = [...again, ...(asAgent ? ["--agent", asAgent] : [])].join(" ");
   const reader = asAgent || ctx.agent ? { profile: ctx.opt.profile ?? "default", json: !!ctx.opt.json } : undefined;
   const token = piped || (await deviceLogin(url, asAgent, runAgain, reader));
@@ -155,12 +155,12 @@ export async function login(ctx: Ctx) {
       `${gone.join(", ")} here ${gone.length === 1 ? "was" : "were"} signed in differently; ${gone.length === 1 ? "it becomes" : "they become"} ${me.kind === "agent" ? "this agent" : `${me.name}'s`} on next use.`,
     );
   if (!ctx.opt["no-rules"]) await giveRules(client, tools, out, me.kind === "agent" || !!ctx.agent);
-  const skill = ctx.opt["no-rules"] ? null : await giveSkill(out);
+  const skills = ctx.opt["no-rules"] ? [] : await giveSkill(out);
   if (ctx.opt.json)
     console.log(
       JSON.stringify({
         signed_in: { workspace: me.workspace.name, name: me.name, kind: me.kind, owner: me.owner?.name ?? null, profile: slot, config: path },
-        ...(skill ? { skill } : {}),
+        ...(skills.length ? { skills } : {}),
       }),
     );
 }
@@ -169,12 +169,14 @@ export async function login(ctx: Ctx) {
  * Agents that read a folder of skills, not a rules file, get Trail's rules as a skill there (agentRules.ts).
  * A write of its own, said only when something happened: most machines have no such folder.
  */
-async function giveSkill(out: (line: string) => void): Promise<LedgerSkill> {
-  const skill = await keepLedgerSkill();
-  if (skill.state === "written") out(say("Wrote the {name} skill to {file}.", { name: LEDGER_SKILL, file: skill.file }));
-  if (skill.state === "not_written")
-    out(say("Couldn't write the {name} skill to {file}: {why}", { name: LEDGER_SKILL, file: skill.file, why: skill.why ?? "" }));
-  return skill;
+async function giveSkill(out: (line: string) => void): Promise<LedgerSkill[]> {
+  const skills = await keepLedgerSkills();
+  for (const skill of skills) {
+    if (skill.state === "written") out(say("Wrote the {name} skill to {file}.", { name: LEDGER_SKILL, file: skill.file }));
+    if (skill.state === "not_written")
+      out(say("Couldn't write the {name} skill to {file}: {why}", { name: LEDGER_SKILL, file: skill.file, why: skill.why ?? "" }));
+  }
+  return skills;
 }
 
 /**

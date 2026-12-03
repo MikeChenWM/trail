@@ -19,7 +19,7 @@
   "uses Trail": "已接入 Trail",
   "not using Trail": "未接入 Trail",
   "no rules file": "没有规则文件",
-  "No agent tools found on PATH.": "PATH 里没找到智能体工具。",
+  "No agent tools found.": "没找到智能体工具。",
   "Approve it in the Trail app, or open this page on any device:": "在 Trail app 里批准，或在任意设备上打开这个页面：",
   "Check that it shows {code}. Waiting… (Ctrl+C to cancel)": "请确认显示的是 {code}。等待中…（按 Ctrl+C 取消）",
   "This Trail came with the Trail app, which updates itself and it.": "这个 Trail 是 Trail app 自带的，app 更新时会一起更新它。",

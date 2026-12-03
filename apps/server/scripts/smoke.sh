@@ -1486,7 +1486,7 @@ r6=$(approval "Fix the fence")
 [ "$($AG decisions "$r6" --profile alice --json | json 'const x=d.decisions.at(-1); x.kind+":"+x.person.name')" = "approved:Carol" ] || fail "someone else's approval isn't theirs"
 # trail web on the agent's own machine says what went wrong and what to do instead, with its sign-in or a token
 out=$($BOX web --profile box 2>&1) && fail "trail web went through on the agent's own machine"
-[[ "$out" == *"goose, an agent, which can't sign anyone in"*"trail show <ref>"* ]] || fail "trail web on the agent's machine says: $out"
+[[ "$out" == *"Goose, an agent, which can't sign anyone in"*"trail show <ref>"* ]] || fail "trail web on the agent's machine says: $out"
 expect_exit 4 env TRAIL_URL="$TRAIL_PUBLIC_URL" TRAIL_TOKEN="$ht" node "$CLI" web
 # show --json hands on the approval as the move's receipt does, for whatever reads it: an agent Trail didn't tell apart too
 r5=$(approval "Call the plumber")

@@ -11,6 +11,7 @@ import {
   findAgentTools,
   guideExample,
   keepLedgerSkill,
+  keepLedgerSkills,
   keepRulesCurrent,
   keepSkills,
   ledgerSkill,
@@ -134,6 +135,53 @@ describe("two tools whose rules file is one file", () => {
     expect(codex.shares_with).toEqual(["claude-code"]);
     await addRulesWhereMissing(await findAgentTools(bin));
     expect(read()).toBe(RULES);
+  });
+});
+
+describe("a tool with no command on PATH", () => {
+  it("is found by its folder in home, and gets the rules file it reads", async () => {
+    expect((await findAgentTools(bin)).some((t) => t.client === "antigravity")).toBe(false);
+    mkdirSync(join(home, ".gemini", "antigravity-cli"), { recursive: true });
+    const agy = (await findAgentTools(bin)).find((t) => t.client === "antigravity")!;
+    expect(agy).toMatchObject({ path: "~/.gemini/antigravity-cli", version: null, rules: "~/.gemini/GEMINI.md", uses_trail: false });
+    await addRulesWhereMissing(await findAgentTools(bin));
+    expect(readFileSync(join(home, ".gemini", "GEMINI.md"), "utf8")).toBe(RULES);
+  });
+
+  it("is found by its app's folder whatever it was called before, and its file is made with its folder", async () => {
+    mkdirSync(join(home, ".devin"));
+    const devin = (await findAgentTools(bin)).find((t) => t.client === "devin")!;
+    expect(devin).toMatchObject({ path: "~/.devin", rules: "~/.devin/global_rules.md" });
+    await addRulesWhereMissing([devin]);
+    expect(readFileSync(join(home, ".devin", "global_rules.md"), "utf8")).toBe(RULES);
+  });
+});
+
+describe("Cursor, which keeps its rules in its settings and reads skills from home", () => {
+  const skill = () => join(home, ".cursor", "skills", "trail-ledger", "SKILL.md");
+
+  it("gets Trail's skill in its own folder once it's here, and the line for its settings", async () => {
+    expect(await keepLedgerSkills({ command: "trail" })).toEqual([]);
+    mkdirSync(join(home, ".cursor"));
+    const cursor = (await findAgentTools(bin)).find((t) => t.client === "cursor")!;
+    expect(cursor).toMatchObject({ rules: null, skill: "~/.cursor/skills/trail-ledger/SKILL.md", uses_trail: false });
+    expect(await keepLedgerSkills({ command: "trail" })).toEqual([{ file: "~/.cursor/skills/trail-ledger/SKILL.md", state: "written" }]);
+    expect(readFileSync(skill(), "utf8")).toBe(ledgerSkill("trail"));
+    expect((await findAgentTools(bin)).find((t) => t.client === "cursor")!.uses_trail).toBe(true);
+  });
+
+  it("is switched off like any tool, and off stays off", async () => {
+    mkdirSync(join(home, ".cursor"));
+    await keepLedgerSkills({ command: "trail" });
+    const done = await setRules(["cursor"], false, "trail");
+    expect(done).toEqual([
+      { client: "cursor", rules: "~/.cursor/skills/trail-ledger/SKILL.md", file: "~/.cursor/skills/trail-ledger/SKILL.md", uses_trail: false },
+    ]);
+    expect(existsSync(skill())).toBe(false);
+    expect(await keepLedgerSkills({ command: "trail" })).toEqual([]);
+    expect(existsSync(skill())).toBe(false);
+    expect((await setRules(["cursor"], true, "trail"))[0]!.uses_trail).toBe(true);
+    expect(existsSync(skill())).toBe(true);
   });
 });
 
