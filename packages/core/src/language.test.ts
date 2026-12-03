@@ -61,7 +61,7 @@ describe("the site's address in each language", () => {
   });
   it("reads back only for a language Trail's words come in", () => {
     for (const tag of SCREEN_LANGUAGES.filter((t) => t !== "en")) expect(siteLanguageAt(siteAddress(tag))).toBe(tag);
-    expect(siteLanguageAt("/en")).toBe("en");
+    expect(siteLanguageAt("/en")).toBeNull();
     expect(siteLanguageAt("/ZH-TW/")).toBe("zh-TW");
     expect(siteLanguageAt("/")).toBeNull();
     expect(siteLanguageAt("/needs-you")).toBeNull();
@@ -72,7 +72,9 @@ describe("the site's address in each language", () => {
     expect(FORMER_SITE_ADDRESSES).toContain("/fr");
     expect(FORMER_SITE_ADDRESSES).toContain("/pt-br");
     expect(FORMER_SITE_ADDRESSES).toContain("/en-gb");
-    expect(FORMER_SITE_ADDRESSES.length).toBe(LANGUAGES.length - SCREEN_LANGUAGES.length);
+    // and /en, English by choice when / picked a language for each visitor: / is English for everyone now
+    expect(FORMER_SITE_ADDRESSES).toContain("/en");
+    expect(FORMER_SITE_ADDRESSES.length).toBe(LANGUAGES.length - SCREEN_LANGUAGES.length + 1);
     for (const tag of SCREEN_LANGUAGES) expect(FORMER_SITE_ADDRESSES).not.toContain(siteAddress(tag));
   });
   it("never takes a place the app has, nor does a former one", () => {

@@ -142,10 +142,10 @@ if (webDir) {
       c.header("Cache-Control", "no-cache");
       return rootLandingHeaders(c.html(readFileSync(join(webDir, `${ROOT_LANDING}.html`), "utf8")));
     });
-    // Each language's own address (/ja, /en): its page, the same for everyone. The cloud's assets serve these as files.
+    // Each language's own address (/ja): its page, the same for everyone. The cloud's assets serve these as files.
     app.get("/:language", async (c, next) => {
       const tag = siteLanguageAt(c.req.path);
-      const file = tag && join(webDir, `${tag === "en" ? "en" : siteAddress(tag).slice(1)}.html`);
+      const file = tag && join(webDir, `${siteAddress(tag).slice(1)}.html`);
       if (!file || !existsSync(file)) return next();
       c.header("Cache-Control", "no-cache");
       c.header("Content-Language", tag);

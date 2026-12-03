@@ -2174,8 +2174,8 @@ if [ -n "$site" ]; then
   for p in /docs /docs/approvals; do
     page=$(curl -s -D - "$url$p"); ! grep -qi 'noindex' <<<"$page" || fail "$p says noindex"
   done
-  # a language the landing no longer comes in leads to English, for good; one it comes in doesn't move
-  for p in /fr /fr/ /pt-br /en-gb /ar; do
+  # a language the landing no longer comes in, and /en, lead to English at /, for good; one it comes in doesn't move
+  for p in /fr /fr/ /pt-br /en-gb /ar /en /en/; do
     [ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$url$p")" = "301 $url/" ] || fail "$p doesn't lead to English"
   done
   # (a page of the cloud's assets; on Node it's the landing only with TRAIL_LANDING=1, else not found)
