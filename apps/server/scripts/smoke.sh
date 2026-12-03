@@ -2114,6 +2114,12 @@ if [ -n "$site" ]; then
     page=$(curl -sL "$url$p"); grep -q "<link rel=\"canonical\" href=\"https://ontrail.si$p\"" <<<"$page" || fail "$p isn't its docs page"
   done
   [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/xx/docs")" = "404" ] || fail "/xx/docs, in no language, is a page"
+  # the docs' own sections, at addresses of their own, where the site has them
+  for p in /use-cases/claude-code-and-codex /compare/beads; do
+    [ -f "../web/dist$p.html" ] || continue
+    page=$(curl -sL "$url$p"); grep -q "<link rel=\"canonical\" href=\"https://ontrail.si$p\"" <<<"$page" || fail "$p isn't its page"
+  done
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "$url/compare/nothing-here")" = "404" ] || fail "a page the docs' sections haven't is a page"
 fi
 # addresses people guess lead to the page that's there, for good, keeping what was asked after the "?"
 for p in /signup /signup/ /login; do
