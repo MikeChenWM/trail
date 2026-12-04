@@ -13,7 +13,7 @@ The one ledger you share with all your agents, whether or not the work is code. 
 
 Trail is for agents that can run a command: Claude Code, Codex, Cursor, Gemini CLI, OpenCode and the like. It starts no agent and hands out no work; your agents use the `trail` command, and every agent has its own identity, shown as "Claude · for Sam".
 
-<img src="https://ontrail.si/site/og/en.jpg" alt="Trail: one ledger for you and all your agents, beside its list of open records grouped by stage, each with the agent working on it">
+<a href="https://ontrail.si/site/launch/trail-launch-v2-sfx.mp4"><img src="docs/launch-film.jpg" alt="Play Trail's one-minute film: one ledger for you and all your agents"></a>
 
 ## Getting started
 
