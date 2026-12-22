@@ -146,10 +146,15 @@ export async function countSignup(db: Db, address: string): Promise<Statement[]>
   return [db.prepare(`DELETE FROM signup_counts WHERE hour < ?`).bind(hour), db.prepare(bump).bind(hour, source), db.prepare(bump).bind(hour, "*")];
 }
 
-/** What a workspace may keep in files, in bytes (TRAIL_STORAGE_MB), or null for no limit. */
-export function storageLimit(env: Env): number | null {
-  const mb = Number(env.TRAIL_STORAGE_MB);
-  return env.TRAIL_STORAGE_MB && Number.isFinite(mb) && mb > 0 ? Math.round(mb * 1_000_000) : null;
+/**
+ * What a workspace may keep in files, in bytes, or null for no limit: TRAIL_STORAGE_MB, and for the
+ * workspace that runs the cloud TRAIL_OPERATOR_STORAGE_MB when that's set.
+ */
+export function storageLimit(env: Env, ws: string): number | null {
+  const own = env.TRAIL_OPERATOR_WORKSPACE === ws && env.TRAIL_OPERATOR_STORAGE_MB;
+  const set = own || env.TRAIL_STORAGE_MB;
+  const mb = Number(set);
+  return set && Number.isFinite(mb) && mb > 0 ? Math.round(mb * 1_000_000) : null;
 }
 
 /** Every file a workspace keeps: on results and questions, and sent but not yet put on anything. */
@@ -160,12 +165,12 @@ export async function storage(db: Db, env: Env, ws: string): Promise<Storage> {
     )
     .bind(ws, ws)
     .first<{ used: number }>();
-  return { used: row?.used ?? 0, limit: storageLimit(env) };
+  return { used: row?.used ?? 0, limit: storageLimit(env, ws) };
 }
 
 /** Why `adding` more bytes won't fit, or null. */
 export async function storageProblem(db: Db, env: Env, ws: string, adding: number): Promise<string | null> {
-  if (storageLimit(env) === null || adding <= 0) return null;
+  if (storageLimit(env, ws) === null || adding <= 0) return null;
   const s = await storage(db, env, ws);
   if (s.used + adding <= s.limit!) return null;
   return `This workspace keeps up to ${sizeLabel(s.limit!)} of files and holds ${sizeLabel(s.used)}. Send a smaller file, or add --url <where it is> instead.`;

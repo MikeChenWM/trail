@@ -96,6 +96,7 @@ const env = {
   TRAIL_STORAGE_MB: process.env.TRAIL_STORAGE_MB,
   TRAIL_DB_LIMIT_MB: process.env.TRAIL_DB_LIMIT_MB,
   TRAIL_OPERATOR_WORKSPACE: process.env.TRAIL_OPERATOR_WORKSPACE,
+  TRAIL_OPERATOR_STORAGE_MB: process.env.TRAIL_OPERATOR_STORAGE_MB,
 };
 // Only Cloudflare may say where a request comes from; here a client could, so it's dropped.
 const own = (req: Request) => {

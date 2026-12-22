@@ -295,7 +295,7 @@ export async function importWorkspace(db: Db, env: Env, by: Importer, data: Row)
 
   const files = tables.result_files!;
   const bytes = files.reduce((n, f) => n + (typeof f.bytes === "number" ? f.bytes : 0), 0);
-  const limit = storageLimit(env);
+  const limit = storageLimit(env, by.workspaceId);
   if (limit !== null && bytes > limit)
     throw new ImportProblem(413, "storage_full", `This export has ${sizeLabel(bytes)} of files and a workspace here keeps up to ${sizeLabel(limit)}.`);
   if (files.length && !env.FILES) throw new ImportProblem(501, "no_file_store", "This server keeps no files, and the export has some.");
