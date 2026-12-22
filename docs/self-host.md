@@ -136,3 +136,4 @@ the cloud or another server.
 | `TRAIL_STORAGE_MB` | no limit | How many MB of files each workspace may keep |
 | `TRAIL_DB_LIMIT_MB` | no limit | Past how many MB the database takes only short writes (up to 4,000 characters of text; files and moves still go), refused with `database_full`. From 80% of it, `trail status` says how full it is |
 | `TRAIL_OPERATOR_WORKSPACE` | | With `TRAIL_SIGNUP=open`, the id of the one workspace that `trail status` tells how full the database is; otherwise everyone is told |
+| `TRAIL_OPERATOR_STORAGE_MB` | `TRAIL_STORAGE_MB` | How many MB of files that workspace may keep |

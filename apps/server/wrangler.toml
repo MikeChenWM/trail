@@ -49,6 +49,8 @@ TRAIL_STORAGE_MB = "1000"
 # and from 80% of that the workspace that runs the cloud hears of it in trail status.
 TRAIL_DB_LIMIT_MB = "8000"
 TRAIL_OPERATOR_WORKSPACE = "0f61b630-dccd-4744-bc3e-7299498a2401"
+# That workspace keeps up to 10 GB of files.
+TRAIL_OPERATOR_STORAGE_MB = "10000"
 # A visitor who isn't signed in sees the landing page at / (apps/site/landing.html); self-hosted servers don't.
 TRAIL_LANDING = "1"
 

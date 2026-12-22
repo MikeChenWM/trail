@@ -30,6 +30,8 @@ export interface Env {
   TRAIL_DB_LIMIT_MB?: string;
   /** The workspace told when the database fills up, on a server where anyone signs up; elsewhere everyone is. */
   TRAIL_OPERATOR_WORKSPACE?: string;
+  /** How many MB of files that workspace may keep; TRAIL_STORAGE_MB when unset. */
+  TRAIL_OPERATOR_STORAGE_MB?: string;
   /** Only to point tests at a stand-in for Google. */
   GOOGLE_AUTH_URL?: string;
   GOOGLE_TOKEN_URL?: string;
